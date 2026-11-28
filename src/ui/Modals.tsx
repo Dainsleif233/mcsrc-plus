@@ -1,4 +1,3 @@
-import ProgressModal from "./ProgressModal";
 import JarDownloadPrompt from "./JarDownloadPrompt";
 import AboutModal from "./AboutModal";
 import SettingsModal from "./settings/SettingsModal";
@@ -12,7 +11,6 @@ const Modals = () => {
         <>
             <IndexProgressNotification />
             <JarDownloadPrompt />
-            <ProgressModal />
             <AboutModal />
             <SettingsModal />
             <LauncherMetaModal />

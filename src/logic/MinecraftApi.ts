@@ -104,12 +104,13 @@ export const minecraftVersionIds = minecraftVersions.pipe(
 
 export interface MinecraftLoadProgress {
     version: string;
+    mapping: MappingId;
     stage: "downloading" | "remapping" | "opening";
     percent: number;
 }
 
 export const minecraftLoadProgress = new BehaviorSubject<MinecraftLoadProgress | undefined>(undefined);
-export const queuedMinecraftVersions = new BehaviorSubject<string[]>([]);
+export const queuedMinecraftJars = new BehaviorSubject<{ version: string; mapping: MappingId }[]>([]);
 
 interface MinecraftLoadRequest {
     version: VersionListEntry;
@@ -121,7 +122,7 @@ const minecraftLoadRequests = new Subject<MinecraftLoadRequest>();
 const pendingMinecraftLoads = new Set<MinecraftLoadRequest>();
 
 function updateQueuedVersions() {
-    queuedMinecraftVersions.next(Array.from(pendingMinecraftLoads, request => request.version.id));
+    queuedMinecraftJars.next(Array.from(pendingMinecraftLoads, request => ({ version: request.version.id, mapping: request.mapping })));
 }
 
 function removePendingLoad(request: MinecraftLoadRequest) {
@@ -388,7 +389,7 @@ async function fetchServerJar(download: VersionDownload, onProgress: (percent: n
 }
 
 async function downloadMinecraftJar(version: VersionListEntry, mapping: MappingId): Promise<MinecraftJar> {
-    minecraftLoadProgress.next({ version: version.id, stage: "downloading", percent: 0 });
+    minecraftLoadProgress.next({ version: version.id, mapping, stage: "downloading", percent: 0 });
     console.log(`Downloading Minecraft jar for version: ${version.id} (${mapping} mappings)`);
     const versionManifest = await fetchVersionManifest(version);
     const download = versionManifest.downloads[minecraftJarSide];
@@ -398,7 +399,7 @@ async function downloadMinecraftJar(version: VersionListEntry, mapping: MappingI
     }
 
     const { blob, remapped, mappingsIdentity } = await prepareMinecraftJarBlob(version, versionManifest, download, mapping);
-    minecraftLoadProgress.next({ version: version.id, stage: "opening", percent: 100 });
+    minecraftLoadProgress.next({ version: version.id, mapping, stage: "opening", percent: 100 });
     const jar = await openJar(minecraftJarName(version.id, mapping), blob);
     return {
         version: version.id,
@@ -433,7 +434,7 @@ async function prepareMinecraftJarBlob(
     mapping: MappingId,
 ): Promise<{ blob: Blob, remapped: boolean; mappingsIdentity?: string }> {
     const onProgress = (percent: number) => {
-        minecraftLoadProgress.next({ version: version.id, stage: "downloading", percent });
+        minecraftLoadProgress.next({ version: version.id, mapping, stage: "downloading", percent });
     };
 
     if (mapping === "none") {
@@ -456,9 +457,9 @@ async function prepareMinecraftJarBlob(
 
     const rawBlob = await fetchMinecraftJarBlob(download, onProgress);
 
-    minecraftLoadProgress.next({ version: version.id, stage: "remapping", percent: 0 });
+    minecraftLoadProgress.next({ version: version.id, mapping, stage: "remapping", percent: 0 });
     const blob = await remapMinecraftJar(version.id, rawBlob, mappings, percent => {
-        minecraftLoadProgress.next({ version: version.id, stage: "remapping", percent });
+        minecraftLoadProgress.next({ version: version.id, mapping, stage: "remapping", percent });
     });
 
     try {
