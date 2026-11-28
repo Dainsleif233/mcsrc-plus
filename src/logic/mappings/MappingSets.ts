@@ -143,12 +143,17 @@ const MAPPINGS_CACHE_NAME = "mcsrc-mappings-v1";
 export async function defaultFetchBlob(url: string): Promise<Blob> {
     const cacheStorage = (globalThis as { caches?: CacheStorage }).caches;
     const cache = cacheStorage ? await cacheStorage.open(MAPPINGS_CACHE_NAME).catch(() => undefined) : undefined;
-    const cached = await cache?.match(url);
-    if (cached) {
-        return cached.blob();
+    try {
+        const cached = await cache?.match(url);
+        if (cached) {
+            return await cached.blob();
+        }
+    } catch (error) {
+        console.warn(`Dropping unreadable cache entry ${url}`, error);
+        await cache?.delete(url).catch(() => undefined);
     }
 
-    const response = await fetch(url);
+    const response = await fetchOrDescribe(url);
     if (!response.ok) {
         throw new Error(`Failed to fetch ${url}: HTTP ${response.status}`);
     }
@@ -181,8 +186,17 @@ export function clearMappingListCache() {
     listCache.clear();
 }
 
+/** fetch(), but a network failure ("Failed to fetch") says which address could not be reached. */
+async function fetchOrDescribe(url: string): Promise<Response> {
+    try {
+        return await fetch(url);
+    } catch (error) {
+        throw new Error(`无法连接 ${url}（${error instanceof Error ? error.message : String(error)}）`, { cause: error });
+    }
+}
+
 async function fetchJson<T>(url: string): Promise<T> {
-    const response = await fetch(url);
+    const response = await fetchOrDescribe(url);
     if (!response.ok) {
         throw new Error(`Failed to fetch ${url}: HTTP ${response.status}`);
     }
@@ -190,7 +204,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 }
 
 async function fetchText(url: string): Promise<string> {
-    const response = await fetch(url);
+    const response = await fetchOrDescribe(url);
     if (!response.ok) {
         throw new Error(`Failed to fetch ${url}: HTTP ${response.status}`);
     }

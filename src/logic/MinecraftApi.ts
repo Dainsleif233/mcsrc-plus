@@ -317,7 +317,7 @@ async function fetchOrDescribe(url: string): Promise<Response> {
     try {
         return await fetch(url);
     } catch (error) {
-        throw new Error(`无法连接 ${url}（${error instanceof Error ? error.message : String(error)}）`, { cause: error });
+        throw new Error(`无法连接 ${url}（${describeError(error)}）`, { cause: error });
     }
 }
 
@@ -392,33 +392,80 @@ async function fetchVersionManifest(version: VersionListEntry): Promise<VersionM
 }
 
 async function cachedFetch(url: string, onProgress?: (percent: number) => void): Promise<Blob> {
-    const cache = 'caches' in window ? await caches.open(CACHE_NAME) : null;
-    const cachedResponse = await cache?.match(url);
-    if (cachedResponse) {
-        return await cachedResponse.blob();
+    const cache = await openJarCache();
+    const cached = await readCachedBlob(cache, url);
+    if (cached) {
+        return cached;
     }
 
     const response = await fetchOrDescribe(url);
     if (!response.ok) {
-        throw new Error(`Failed to fetch ${url}: ${response.statusText}`);
+        throw new Error(`下载 ${url} 失败：HTTP ${response.status} ${response.statusText}`);
     }
 
-    const blob = await consumeResponseWithProgress(response, onProgress);
+    let blob: Blob;
+    try {
+        blob = await consumeResponseWithProgress(response, onProgress);
+    } catch (error) {
+        throw new Error(`下载 ${url} 时连接中断（${describeError(error)}）`, { cause: error });
+    }
 
-    // Cache the blob after it's been consumed
-    await cache?.put(url, new Response(blob, {
-        headers: response.headers
-    }));
-
+    // Only the body is kept: copying the original headers (Content-Encoding, Content-Length)
+    // onto the decoded body can leave an entry the browser cannot read back.
+    await writeCachedBlob(cache, url, blob);
     return blob;
+}
+
+function describeError(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
+async function openJarCache(): Promise<Cache | null> {
+    if (!('caches' in window)) return null;
+    try {
+        return await caches.open(CACHE_NAME);
+    } catch (error) {
+        console.warn("Cache storage is unavailable", error);
+        return null;
+    }
+}
+
+/** Reads a cached body; an entry that cannot be read back is dropped so the caller downloads it again. */
+async function readCachedBlob(cache: Cache | null, key: string): Promise<Blob | undefined> {
+    if (!cache) return undefined;
+    try {
+        const response = await cache.match(key);
+        return response ? await response.blob() : undefined;
+    } catch (error) {
+        console.warn(`Dropping unreadable cache entry ${key}`, error);
+        await cache.delete(key).catch(() => undefined);
+        return undefined;
+    }
+}
+
+async function writeCachedBlob(cache: Cache | null, key: string, blob: Blob) {
+    try {
+        await cache?.put(key, new Response(blob));
+    } catch (error) {
+        console.warn(`Failed to cache ${key}`, error);
+    }
+}
+
+/** Prefixes an error with the step that failed, so the download card says where it went wrong. */
+async function step<T>(label: string, run: () => Promise<T>): Promise<T> {
+    try {
+        return await run();
+    } catch (error) {
+        throw new Error(`${label}：${describeError(error)}`, { cause: error });
+    }
 }
 
 async function fetchServerJar(download: VersionDownload, onProgress: (percent: number) => void): Promise<Blob> {
     const cacheKey = `https://mcsrc.dev/cache/server-jars/v1/${download.sha1 ?? encodeURIComponent(download.url)}.jar`;
-    const cache = 'caches' in window ? await caches.open(CACHE_NAME) : null;
-    const cached = await cache?.match(cacheKey);
+    const cache = await openJarCache();
+    const cached = await readCachedBlob(cache, cacheKey);
     if (cached) {
-        return cached.blob();
+        return cached;
     }
 
     let blob: Blob | undefined;
@@ -435,7 +482,7 @@ async function fetchServerJar(download: VersionDownload, onProgress: (percent: n
     if (!blob) {
         blob = await unwrapServerJar(await cachedFetch(download.url, onProgress));
     }
-    await cache?.put(cacheKey, new Response(blob));
+    await writeCachedBlob(cache, cacheKey, blob);
     return blob;
 }
 
@@ -451,7 +498,7 @@ async function downloadMinecraftJar(version: VersionListEntry, mapping: MappingI
 
     const { blob, remapped, mappingsIdentity } = await prepareMinecraftJarBlob(version, versionManifest, download, mapping);
     minecraftLoadProgress.next({ version: version.id, mapping, stage: "opening", percent: 100 });
-    const jar = await openJar(minecraftJarName(version.id, mapping), blob);
+    const jar = await step("打开 JAR", () => openJar(minecraftJarName(version.id, mapping), blob));
     return {
         version: version.id,
         mapping,
@@ -488,36 +535,33 @@ async function prepareMinecraftJarBlob(
         minecraftLoadProgress.next({ version: version.id, mapping, stage: "downloading", percent });
     };
 
+    const downloadJar = () => step("下载 JAR", () => fetchMinecraftJarBlob(download, onProgress));
     if (mapping === "none") {
-        return { blob: await fetchMinecraftJarBlob(download, onProgress), remapped: false };
+        return { blob: await downloadJar(), remapped: false };
     }
 
     // Mappings are needed first: their identity is part of the remapped jar cache key.
-    const mappings = await loadMappings(version, versionManifest, mapping);
+    const mappingLabel = getMappingSet(mapping).label;
+    const mappings = await step(`加载 ${mappingLabel} 映射`, () => loadMappings(version, versionManifest, mapping));
     if (!mappings) {
-        return { blob: await fetchMinecraftJarBlob(download, onProgress), remapped: false };
+        return { blob: await downloadJar(), remapped: false };
     }
 
     const cacheKey = getRemappedJarCacheKey(version.id, download, mapping, mappings.identity);
-    const cache = 'caches' in window ? await caches.open(CACHE_NAME) : null;
-    const cachedResponse = await cache?.match(cacheKey);
-
-    if (cachedResponse) {
-        return { blob: await cachedResponse.blob(), remapped: true, mappingsIdentity: mappings.identity };
+    const cache = await openJarCache();
+    const cachedRemapped = await readCachedBlob(cache, cacheKey);
+    if (cachedRemapped) {
+        return { blob: cachedRemapped, remapped: true, mappingsIdentity: mappings.identity };
     }
 
-    const rawBlob = await fetchMinecraftJarBlob(download, onProgress);
+    const rawBlob = await downloadJar();
 
     minecraftLoadProgress.next({ version: version.id, mapping, stage: "remapping", percent: 0 });
-    const blob = await remapMinecraftJar(version.id, rawBlob, mappings, percent => {
+    const blob = await step("重映射", () => remapMinecraftJar(version.id, rawBlob, mappings, percent => {
         minecraftLoadProgress.next({ version: version.id, mapping, stage: "remapping", percent });
-    });
+    }));
 
-    try {
-        await cache?.put(cacheKey, new Response(blob));
-    } catch (error) {
-        console.warn(`Failed to cache remapped jar for ${version.id}`, error);
-    }
+    await writeCachedBlob(cache, cacheKey, blob);
 
     return { blob, remapped: true, mappingsIdentity: mappings.identity };
 }
