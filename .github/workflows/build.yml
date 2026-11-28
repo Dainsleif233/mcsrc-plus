@@ -56,9 +56,9 @@ jobs:
           name: playwright-report
           path: playwright-report/
 
-  # Publishes dist/ to the orphan `pages` branch; ESA Pages is bound to that branch.
+  # After build and e2e pass, publishes dist/ to the orphan `pages` branch; ESA Pages is bound to that branch.
   deploy-pages:
-    needs: build
+    needs: [build, e2e-tests]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     permissions:
