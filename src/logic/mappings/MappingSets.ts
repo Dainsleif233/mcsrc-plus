@@ -1,0 +1,743 @@
+/**
+ * Registry of the mapping sets that can be used to deobfuscate a Minecraft version.
+ *
+ * Every mapping file is fetched client-side from its original host; nothing is redistributed.
+ * Each set turns its download into plain mapping text in one of the formats understood by
+ * `ClassFileRemapper` on the Java side (proguard, tiny1, tsrg, srg) plus the namespace that
+ * matches the names in the Minecraft jar (source) and the namespace to remap to (target).
+ *
+ * This module has no DOM dependencies so it can be exercised from Node (see MappingSets.smoke.test.ts).
+ */
+import { readBlob } from "@katana-project/zip";
+
+export type MappingId = "none" | "mojmap" | "yarn" | "feather" | "legacy-yarn" | "mcp" | "srg";
+export type MappingFormat = "proguard" | "tiny1" | "tsrg" | "srg";
+export type JarSide = "client" | "server";
+
+/** The subset of a launcher version entry that the mapping sets need. */
+export interface MappingVersion {
+    id: string;
+    type: string;
+    releaseTime: string;
+}
+
+export interface MojangMappingsDownload {
+    url: string;
+    sha1?: string;
+}
+
+export interface MappingLoadContext {
+    side: JarSide;
+    /** Fetch a URL as a blob. Defaults to a fetch that is cached in the Cache API when available. */
+    fetchBlob?: (url: string) => Promise<Blob>;
+    /** The Mojang mappings download for this version and side, from the version manifest (mojmap only). */
+    mojangMappings?: () => Promise<MojangMappingsDownload | undefined>;
+}
+
+export interface LoadedMappings {
+    mappingId: MappingId;
+    /** Plain-text mappings for the Java remapper. */
+    blob: Blob;
+    format: MappingFormat;
+    sourceNamespace: string;
+    targetNamespace: string;
+    /** Identifies the exact mapping file(s) used, part of the remapped jar cache key. */
+    identity: string;
+}
+
+export interface MappingSet {
+    id: MappingId;
+    label: string;
+    description: string;
+    /** Whether this set has mappings for the version. May lazily download availability lists. */
+    isAvailable(version: MappingVersion): Promise<boolean>;
+    /** Downloads and prepares the mappings; resolves to null for the "none" set. */
+    load(version: MappingVersion, context: MappingLoadContext): Promise<LoadedMappings | null>;
+}
+
+/** Default preference order when a version supports several mapping sets. */
+export const MAPPING_PRIORITY: readonly MappingId[] = ["mojmap", "yarn", "feather", "legacy-yarn", "mcp", "srg", "none"];
+export const MAPPING_IDS: readonly MappingId[] = ["none", "mojmap", "yarn", "feather", "legacy-yarn", "mcp", "srg"];
+
+export function isMappingId(value: unknown): value is MappingId {
+    return typeof value === "string" && (MAPPING_IDS as readonly string[]).includes(value);
+}
+
+const YARN_META_URL = "https://meta.fabricmc.net/v2/versions/yarn";
+const YARN_MAVEN_URL = "https://maven.fabricmc.net/net/fabricmc/yarn";
+const FEATHER_META_URL = "https://meta.ornithemc.net/v3/versions/gen2/feather";
+const FEATHER_MAVEN_URL = "https://maven.ornithemc.net/releases/net/ornithemc/feather-gen2";
+const LEGACY_YARN_META_URL = "https://meta.legacyfabric.net/v2/versions/yarn";
+// maven.legacyfabric.net redirects without CORS headers, the repo host serves the files directly.
+const LEGACY_YARN_MAVEN_URL = "https://repo.legacyfabric.net/legacyfabric/net/legacyfabric/yarn";
+const FORGE_MCP_MAVEN_URL = "https://maven.minecraftforge.net/de/oceanlabs/mcp";
+
+// ---------------------------------------------------------------------------------------------
+// Version helpers
+
+export function isUnobfuscatedVersion(version: MappingVersion): boolean {
+    // Not present in the official manifest, but used by entries in experimental_versions.json
+    if (version.type === "unobfuscated") return true;
+    // Any version released after 2025-12-16 is unobfuscated (starting from 26.1-snapshot-1)
+    if (new Date(version.releaseTime) >= new Date("2025-12-16")) return true;
+    if (version.id === "c0.0.13a" || version.id === "c0.0.11a") return true;
+    if (version.id.startsWith("rd-")) return true;
+    return false;
+}
+
+export function hasMojangMappings(version: MappingVersion): boolean {
+    if (isUnobfuscatedVersion(version)) return false;
+    // Released after the first snapshot with official mappings, but its mappings were never published.
+    if (version.id === "1.14_combat-3") return false;
+    // Versions starting from 19w36a (released on 2019-09-04) have official mappings available
+    if (new Date(version.releaseTime) >= new Date("2019-09-04")) return true;
+    // Official mappings were backported to 1.14.4
+    return version.id === "1.14.4";
+}
+
+/**
+ * Converts a Mojang launcher version id to the id used by Ornithe (and Legacy Fabric) metadata.
+ * Mojang: "1.14 Pre-Release 1", Ornithe: "1.14-pre1"; Mojang "1.0", Ornithe "1.0.0".
+ */
+export function toOrnitheVersionId(mojangId: string): string {
+    const preRelease = mojangId.match(/^(.+) Pre-Release (\d+)$/);
+    if (preRelease) return `${preRelease[1]}-pre${preRelease[2]}`;
+    if (mojangId === "1.0") return "1.0.0";
+    // TODO: b1.3b, a1.2.2a, a1.2.2b, a1.2.1 and c0.30_01c have no direct Ornithe id
+    //  (Ornithe names them by jar hash / Omniarchive ids); they are reported as unavailable.
+    return mojangId;
+}
+
+/** "1.16.5" -> "1.16", "1.7.10-pre4" -> "1.7"; null for snapshots like "18w49a". */
+export function minorLine(mcVersion: string): string | null {
+    const match = mcVersion.match(/^(\d+)\.(\d+)(?:\.\d+)?(?:-.*)?$/);
+    return match ? `${match[1]}.${match[2]}` : null;
+}
+
+function compareVersionNumbers(a: string, b: string): number {
+    const pa = a.split(/[.-]/).map(part => parseInt(part, 10) || 0);
+    const pb = b.split(/[.-]/).map(part => parseInt(part, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+        if (diff !== 0) return diff;
+    }
+    return 0;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fetch helpers
+
+const MAPPINGS_CACHE_NAME = "mcsrc-mappings-v1";
+
+/** Fetches an immutable artifact, using the Cache API when the environment has one. */
+export async function defaultFetchBlob(url: string): Promise<Blob> {
+    const cacheStorage = (globalThis as { caches?: CacheStorage }).caches;
+    const cache = cacheStorage ? await cacheStorage.open(MAPPINGS_CACHE_NAME).catch(() => undefined) : undefined;
+    const cached = await cache?.match(url);
+    if (cached) {
+        return cached.blob();
+    }
+
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`Failed to fetch ${url}: HTTP ${response.status}`);
+    }
+
+    const blob = await response.blob();
+    try {
+        await cache?.put(url, new Response(blob));
+    } catch (error) {
+        console.warn(`Failed to cache ${url}`, error);
+    }
+    return blob;
+}
+
+const listCache = new Map<string, Promise<unknown>>();
+
+/** Availability lists are fetched once per session and shared by every caller. */
+function memoized<T>(key: string, load: () => Promise<T>): Promise<T> {
+    let promise = listCache.get(key) as Promise<T> | undefined;
+    if (!promise) {
+        promise = load();
+        listCache.set(key, promise);
+        // Allow a retry after a failed request
+        promise.catch(() => listCache.delete(key));
+    }
+    return promise;
+}
+
+/** Only used by tests. */
+export function clearMappingListCache() {
+    listCache.clear();
+}
+
+async function fetchJson<T>(url: string): Promise<T> {
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`Failed to fetch ${url}: HTTP ${response.status}`);
+    }
+    return response.json() as Promise<T>;
+}
+
+async function fetchText(url: string): Promise<string> {
+    const response = await fetch(url);
+    if (!response.ok) {
+        throw new Error(`Failed to fetch ${url}: HTTP ${response.status}`);
+    }
+    return response.text();
+}
+
+export async function gunzip(blob: Blob): Promise<Blob> {
+    const stream = blob.stream().pipeThrough(new DecompressionStream("gzip"));
+    return new Response(stream).blob();
+}
+
+export async function readZipEntry(blob: Blob, name: string): Promise<Blob> {
+    const zip = await readBlob(blob, { naive: true });
+    const entry = zip.entries.find(e => e.name === name);
+    if (!entry) {
+        throw new Error(`Missing ${name} in archive`);
+    }
+    return entry.blob();
+}
+
+async function readZipEntryText(blob: Blob, name: string): Promise<string> {
+    return (await readZipEntry(blob, name)).text();
+}
+
+/** Parses the <version> entries out of a maven-metadata.xml. */
+export function parseMavenMetadataVersions(xml: string): string[] {
+    return Array.from(xml.matchAll(/<version>([^<]+)<\/version>/g), match => match[1].trim());
+}
+
+function fetchMavenVersions(artifactUrl: string): Promise<string[]> {
+    return memoized(`${artifactUrl}/maven-metadata.xml`,
+        async () => parseMavenMetadataVersions(await fetchText(`${artifactUrl}/maven-metadata.xml`)));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Fabric-meta style lists (yarn, feather, legacy yarn): highest build per game version
+
+interface MetaBuild {
+    gameVersion: string;
+    version: string;
+    build: number;
+}
+
+export function latestBuildsByGameVersion(builds: MetaBuild[]): Map<string, string> {
+    const best = new Map<string, MetaBuild>();
+    for (const build of builds) {
+        const current = best.get(build.gameVersion);
+        if (!current || build.build > current.build) {
+            best.set(build.gameVersion, build);
+        }
+    }
+    return new Map(Array.from(best, ([gameVersion, build]) => [gameVersion, build.version]));
+}
+
+function metaBuilds(url: string): Promise<Map<string, string>> {
+    return memoized(url, async () => latestBuildsByGameVersion(await fetchJson<MetaBuild[]>(url)));
+}
+
+/** Reads the namespaces from the header of a Tiny v1 file ("v1\tofficial\tintermediary\tnamed"). */
+export async function readTinyNamespaces(blob: Blob): Promise<string[]> {
+    const head = await blob.slice(0, 4096).text();
+    const header = head.split(/\r?\n/, 1)[0];
+    const parts = header.split("\t");
+    if (parts[0] !== "v1") {
+        throw new Error(`Expected a Tiny v1 header, got: ${header.slice(0, 80)}`);
+    }
+    return parts.slice(1);
+}
+
+function officialNamespace(namespaces: string[], side: JarSide): string {
+    const sided = side === "server" ? "serverOfficial" : "clientOfficial";
+    if (namespaces.includes(sided)) return sided;
+    if (namespaces.includes("official")) return "official";
+    throw new Error(`No official namespace in mappings (${namespaces.join(", ")})`);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Forge / MCP (SRG ids + MCP CSV names)
+
+export interface SrgSource {
+    kind: "mcp_config" | "mcp";
+    /** Maven version of the artifact. */
+    version: string;
+}
+
+/** MCPConfig maven versions that represent a Minecraft version (no timestamped re-releases, no 26.x). */
+export function filterMcpConfigVersions(versions: string[]): string[] {
+    return versions.filter(v => !/-\d{8}\.\d{6}$/.test(v) && !/-\d{4}\.\d{2}\.\d{2}\.\d{2}\.\d{2}\.\d{2}$/.test(v) && !/^2\d\./.test(v));
+}
+
+/** Legacy MCP srg zips; "1.7.10-fixed" is not a Minecraft version id. */
+export function filterLegacyMcpVersions(versions: string[]): string[] {
+    return versions.filter(v => !v.endsWith("-fixed"));
+}
+
+async function srgSources(): Promise<Map<string, SrgSource>> {
+    return memoized("srg-sources", async () => {
+        const [config, legacy] = await Promise.all([
+            fetchMavenVersions(`${FORGE_MCP_MAVEN_URL}/mcp_config`),
+            fetchMavenVersions(`${FORGE_MCP_MAVEN_URL}/mcp`),
+        ]);
+        const sources = new Map<string, SrgSource>();
+        for (const v of filterMcpConfigVersions(config)) {
+            sources.set(v, { kind: "mcp_config", version: v });
+        }
+        // The original MCP srg files are what Forge used up to 1.12.2, prefer them over MCPConfig's port.
+        for (const v of filterLegacyMcpVersions(legacy)) {
+            sources.set(v, { kind: "mcp", version: v });
+        }
+        return sources;
+    });
+}
+
+export interface McpNamesSource {
+    channel: "stable" | "snapshot";
+    /** Maven version, e.g. "39-1.12" or "20210309-1.16" */
+    version: string;
+    mcVersion: string;
+}
+
+export function parseMcpStableVersion(version: string): McpNamesSource | null {
+    const match = version.match(/^(\d+)-(\d.*)$/);
+    return match ? { channel: "stable", version, mcVersion: match[2] } : null;
+}
+
+export function parseMcpSnapshotVersion(version: string): McpNamesSource | null {
+    const match = version.match(/^(\d{8})(?:-\d+)?-(\d.*)$/);
+    return match ? { channel: "snapshot", version, mcVersion: match[2] } : null;
+}
+
+function stableBuild(source: McpNamesSource): number {
+    return parseInt(source.version, 10);
+}
+
+function snapshotDate(source: McpNamesSource): string {
+    // yyyymmdd prefix
+    return source.version.slice(0, 8);
+}
+
+/**
+ * Picks the MCP names (CSV) export for a Minecraft version:
+ * 1. a stable export for exactly that version (highest build), else
+ * 2. the newest snapshot export for exactly that version, else
+ * 3. within the same minor line (e.g. 1.12 for 1.12.2, 1.16 for 1.16.5): the stable export for the
+ *    highest Minecraft version, else the newest snapshot of the highest Minecraft version.
+ * MCP names are keyed by SRG ids, which are stable within a minor line, so (3) is a close match.
+ */
+export function pickMcpNames(mcVersion: string, stable: McpNamesSource[], snapshots: McpNamesSource[]): McpNamesSource | null {
+    const newestStable = (list: McpNamesSource[]) => list.reduce<McpNamesSource | null>((best, s) =>
+        !best || compareVersionNumbers(s.mcVersion, best.mcVersion) > 0
+            || (s.mcVersion === best.mcVersion && stableBuild(s) > stableBuild(best)) ? s : best, null);
+    const newestSnapshot = (list: McpNamesSource[]) => list.reduce<McpNamesSource | null>((best, s) =>
+        !best || compareVersionNumbers(s.mcVersion, best.mcVersion) > 0
+            || (s.mcVersion === best.mcVersion && snapshotDate(s) > snapshotDate(best)) ? s : best, null);
+
+    const exactStable = newestStable(stable.filter(s => s.mcVersion === mcVersion));
+    if (exactStable) return exactStable;
+    const exactSnapshot = newestSnapshot(snapshots.filter(s => s.mcVersion === mcVersion));
+    if (exactSnapshot) return exactSnapshot;
+
+    const line = minorLine(mcVersion);
+    if (!line) return null;
+    return newestStable(stable.filter(s => minorLine(s.mcVersion) === line))
+        ?? newestSnapshot(snapshots.filter(s => minorLine(s.mcVersion) === line));
+}
+
+async function mcpNamesSources(): Promise<{ stable: McpNamesSource[]; snapshots: McpNamesSource[] }> {
+    return memoized("mcp-names-sources", async () => {
+        const [stable, snapshots] = await Promise.all([
+            fetchMavenVersions(`${FORGE_MCP_MAVEN_URL}/mcp_stable`),
+            fetchMavenVersions(`${FORGE_MCP_MAVEN_URL}/mcp_snapshot`),
+        ]);
+        return {
+            stable: stable.map(parseMcpStableVersion).filter(s => s !== null),
+            snapshots: snapshots.map(parseMcpSnapshotVersion).filter(s => s !== null),
+        };
+    });
+}
+
+async function findMcpNames(mcVersion: string): Promise<McpNamesSource | null> {
+    const { stable, snapshots } = await mcpNamesSources();
+    return pickMcpNames(mcVersion, stable, snapshots);
+}
+
+interface SrgFile {
+    text: string;
+    format: "tsrg" | "srg";
+    identity: string;
+}
+
+async function loadSrgFile(source: SrgSource, fetchBlob: (url: string) => Promise<Blob>): Promise<SrgFile> {
+    const v = encodeURIComponent(source.version);
+    if (source.kind === "mcp_config") {
+        const zip = await fetchBlob(`${FORGE_MCP_MAVEN_URL}/mcp_config/${v}/mcp_config-${v}.zip`);
+        return { text: await readZipEntryText(zip, "config/joined.tsrg"), format: "tsrg", identity: `mcp_config-${source.version}` };
+    }
+
+    const zip = await fetchBlob(`${FORGE_MCP_MAVEN_URL}/mcp/${v}/mcp-${v}-srg.zip`);
+    return { text: await readZipEntryText(zip, "joined.srg"), format: "srg", identity: `mcp-${source.version}-srg` };
+}
+
+/** Minimal CSV parser for MCP exports (quoted fields may contain commas, quotes and newlines). */
+export function parseCsv(text: string): string[][] {
+    const rows: string[][] = [];
+    let row: string[] = [];
+    let field = "";
+    let quoted = false;
+
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (quoted) {
+            if (c === '"') {
+                if (text[i + 1] === '"') {
+                    field += '"';
+                    i++;
+                } else {
+                    quoted = false;
+                }
+            } else {
+                field += c;
+            }
+        } else if (c === '"') {
+            quoted = true;
+        } else if (c === ",") {
+            row.push(field);
+            field = "";
+        } else if (c === "\n" || c === "\r") {
+            if (c === "\r" && text[i + 1] === "\n") i++;
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+        } else {
+            field += c;
+        }
+    }
+
+    if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+    }
+    return rows;
+}
+
+/** Reads searge -> name from an MCP fields.csv / methods.csv. */
+export function parseMcpCsv(text: string): Map<string, string> {
+    const names = new Map<string, string>();
+    const rows = parseCsv(text);
+    const header = rows[0] ?? [];
+    const searge = header.indexOf("searge");
+    const name = header.indexOf("name");
+    if (searge < 0 || name < 0) {
+        throw new Error("Unexpected MCP csv header: " + header.join(","));
+    }
+    for (const row of rows.slice(1)) {
+        if (row[searge] && row[name]) {
+            names.set(row[searge], row[name]);
+        }
+    }
+    return names;
+}
+
+const SRG_MEMBER_PATTERN = /\b(?:func|field)_\d+_[A-Za-z]+_?/g;
+
+/** Replaces SRG member ids (func_1234_a, field_5678_b) in a SRG/TSRG file with MCP names. */
+export function applyMcpNames(srgText: string, names: Map<string, string>): string {
+    return srgText.replace(SRG_MEMBER_PATTERN, id => names.get(id) ?? id);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Mapping sets
+
+const noneSet: MappingSet = {
+    id: "none",
+    label: "No mappings",
+    description: "Original names from the jar (obfuscated unless the version shipped unobfuscated)",
+    isAvailable: async () => true,
+    load: async () => null,
+};
+
+const mojmapSet: MappingSet = {
+    id: "mojmap",
+    label: "Mojang",
+    description: "Official Mojang mappings (ProGuard), downloaded from Mojang",
+    isAvailable: async version => hasMojangMappings(version),
+    async load(version, context) {
+        const download = await context.mojangMappings?.();
+        if (!download) {
+            throw new Error(`No ${context.side} Mojang mappings for ${version.id}`);
+        }
+        const fetchBlob = context.fetchBlob ?? defaultFetchBlob;
+        return {
+            mappingId: "mojmap",
+            blob: await fetchBlob(download.url),
+            format: "proguard",
+            sourceNamespace: "official",
+            targetNamespace: "named",
+            identity: download.sha1 ?? download.url,
+        };
+    },
+};
+
+function tinyMetaSet(options: {
+    id: MappingId;
+    label: string;
+    description: string;
+    metaUrl: string;
+    gameVersion: (version: MappingVersion) => string;
+    download: (mavenVersion: string, fetchBlob: (url: string) => Promise<Blob>) => Promise<Blob>;
+}): MappingSet {
+    const findBuild = async (version: MappingVersion) => {
+        if (isUnobfuscatedVersion(version)) return undefined;
+        return (await metaBuilds(options.metaUrl)).get(options.gameVersion(version));
+    };
+
+    return {
+        id: options.id,
+        label: options.label,
+        description: options.description,
+        isAvailable: async version => (await findBuild(version)) !== undefined,
+        async load(version, context) {
+            const build = await findBuild(version);
+            if (!build) {
+                throw new Error(`No ${options.label} mappings for ${version.id}`);
+            }
+            const blob = await options.download(build, context.fetchBlob ?? defaultFetchBlob);
+            const namespaces = await readTinyNamespaces(blob);
+            if (!namespaces.includes("named")) {
+                throw new Error(`${options.label} mappings for ${version.id} have no named namespace`);
+            }
+            return {
+                mappingId: options.id,
+                blob,
+                format: "tiny1",
+                sourceNamespace: officialNamespace(namespaces, context.side),
+                targetNamespace: "named",
+                identity: build,
+            };
+        },
+    };
+}
+
+const yarnSet = tinyMetaSet({
+    id: "yarn",
+    label: "Yarn",
+    description: "FabricMC Yarn (CC0), from maven.fabricmc.net",
+    metaUrl: YARN_META_URL,
+    gameVersion: version => version.id,
+    async download(build, fetchBlob) {
+        const v = encodeURIComponent(build);
+        return gunzip(await fetchBlob(`${YARN_MAVEN_URL}/${v}/yarn-${v}-tiny.gz`));
+    },
+});
+
+const featherSet = tinyMetaSet({
+    id: "feather",
+    label: "Feather",
+    description: "Ornithe Feather gen2 (CC0), from maven.ornithemc.net",
+    metaUrl: FEATHER_META_URL,
+    gameVersion: version => toOrnitheVersionId(version.id),
+    async download(build, fetchBlob) {
+        const v = encodeURIComponent(build);
+        const jar = await fetchBlob(`${FEATHER_MAVEN_URL}/${v}/feather-gen2-${v}.jar`);
+        return readZipEntry(jar, "mappings/mappings.tiny");
+    },
+});
+
+const legacyYarnSet = tinyMetaSet({
+    id: "legacy-yarn",
+    label: "Legacy Yarn",
+    description: "Legacy Fabric Yarn (CC0), from repo.legacyfabric.net",
+    metaUrl: LEGACY_YARN_META_URL,
+    gameVersion: version => toOrnitheVersionId(version.id),
+    async download(build, fetchBlob) {
+        const v = encodeURIComponent(build);
+        return gunzip(await fetchBlob(`${LEGACY_YARN_MAVEN_URL}/${v}/yarn-${v}-tiny.gz`));
+    },
+});
+
+async function findSrgSource(version: MappingVersion): Promise<SrgSource | undefined> {
+    if (isUnobfuscatedVersion(version)) return undefined;
+    return (await srgSources()).get(version.id);
+}
+
+const srgSet: MappingSet = {
+    id: "srg",
+    label: "SRG",
+    description: "Forge SRG ids (MCP / MCPConfig, Forge Development LLC), from maven.minecraftforge.net",
+    isAvailable: async version => (await findSrgSource(version)) !== undefined,
+    async load(version, context) {
+        const source = await findSrgSource(version);
+        if (!source) {
+            throw new Error(`No SRG mappings for ${version.id}`);
+        }
+        const file = await loadSrgFile(source, context.fetchBlob ?? defaultFetchBlob);
+        return {
+            mappingId: "srg",
+            blob: new Blob([file.text], { type: "text/plain" }),
+            format: file.format,
+            sourceNamespace: "obf",
+            targetNamespace: "srg",
+            identity: file.identity,
+        };
+    },
+};
+
+async function findMcp(version: MappingVersion): Promise<{ srg: SrgSource; names: McpNamesSource } | undefined> {
+    const srg = await findSrgSource(version);
+    if (!srg) return undefined;
+    const names = await findMcpNames(version.id);
+    return names ? { srg, names } : undefined;
+}
+
+const mcpSet: MappingSet = {
+    id: "mcp",
+    label: "MCP",
+    description: "Mod Coder Pack names on top of SRG (classes keep their SRG names), from maven.minecraftforge.net",
+    isAvailable: async version => (await findMcp(version)) !== undefined,
+    async load(version, context) {
+        const source = await findMcp(version);
+        if (!source) {
+            throw new Error(`No MCP mappings for ${version.id}`);
+        }
+        const fetchBlob = context.fetchBlob ?? defaultFetchBlob;
+        const channel = source.names.channel === "stable" ? "mcp_stable" : "mcp_snapshot";
+        const v = encodeURIComponent(source.names.version);
+        const [file, csvZip] = await Promise.all([
+            loadSrgFile(source.srg, fetchBlob),
+            fetchBlob(`${FORGE_MCP_MAVEN_URL}/${channel}/${v}/${channel}-${v}.zip`),
+        ]);
+        const names = new Map<string, string>([
+            ...parseMcpCsv(await readZipEntryText(csvZip, "fields.csv")),
+            ...parseMcpCsv(await readZipEntryText(csvZip, "methods.csv")),
+        ]);
+        return {
+            mappingId: "mcp",
+            blob: new Blob([applyMcpNames(file.text, names)], { type: "text/plain" }),
+            format: file.format,
+            sourceNamespace: "obf",
+            targetNamespace: "srg",
+            identity: `${file.identity}+${channel}-${source.names.version}`,
+        };
+    },
+};
+
+export const MAPPING_SETS: Readonly<Record<MappingId, MappingSet>> = {
+    "none": noneSet,
+    "mojmap": mojmapSet,
+    "yarn": yarnSet,
+    "feather": featherSet,
+    "legacy-yarn": legacyYarnSet,
+    "mcp": mcpSet,
+    "srg": srgSet,
+};
+
+export function getMappingSet(id: MappingId): MappingSet {
+    return MAPPING_SETS[id];
+}
+
+/** Human readable label; "none" reads "Unobfuscated" for versions that shipped without obfuscation. */
+export function mappingLabel(id: MappingId, version?: MappingVersion | null): string {
+    if (id === "none") {
+        return version && isUnobfuscatedVersion(version) ? "Unobfuscated" : "No mappings (obfuscated)";
+    }
+    return MAPPING_SETS[id].label;
+}
+
+/** Available mapping sets for a version, in priority order. Lists that fail to load count as unavailable. */
+export async function getAvailableMappings(version: MappingVersion): Promise<MappingId[]> {
+    if (isUnobfuscatedVersion(version)) {
+        return ["none"];
+    }
+
+    const results = await Promise.all(MAPPING_PRIORITY.map(async id => {
+        try {
+            return await MAPPING_SETS[id].isAvailable(version) ? id : null;
+        } catch (error) {
+            console.warn(`Failed to check ${id} mappings for ${version.id}`, error);
+            return null;
+        }
+    }));
+    return results.filter(id => id !== null);
+}
+
+/**
+ * Resolves which mapping set to use for a version.
+ * - requested: an explicit choice (permalink, dropdown, history), used when available
+ * - preferred: the user's last chosen mapping, used when the request is missing or unavailable
+ * - otherwise the first available set in MAPPING_PRIORITY
+ * Only checks as many sets as needed, so common cases don't download every availability list.
+ */
+export async function resolveMapping(
+    version: MappingVersion,
+    requested: MappingId | null | undefined,
+    preferred?: MappingId | null,
+): Promise<MappingId> {
+    if (isUnobfuscatedVersion(version)) {
+        return "none";
+    }
+
+    const check = async (id: MappingId | null | undefined) => {
+        if (!id) return false;
+        try {
+            return await MAPPING_SETS[id].isAvailable(version);
+        } catch (error) {
+            console.warn(`Failed to check ${id} mappings for ${version.id}`, error);
+            return false;
+        }
+    };
+
+    if (await check(requested)) return requested!;
+    if (await check(preferred)) return preferred!;
+    for (const id of MAPPING_PRIORITY) {
+        if (await check(id)) return id;
+    }
+    return "none";
+}
+
+// ---------------------------------------------------------------------------------------------
+// Known versions (filled once the launcher version list is loaded) and permalink helpers
+
+const knownVersions = new Map<string, MappingVersion>();
+
+export function registerKnownVersions(versions: readonly MappingVersion[]) {
+    for (const version of versions) {
+        knownVersions.set(version.id, version);
+    }
+}
+
+export function getKnownVersion(id: string): MappingVersion | undefined {
+    return knownVersions.get(id);
+}
+
+/** The separator between a version and its mapping set in permalinks, e.g. "1.12.2@feather". */
+export const MAPPING_SEPARATOR = "@";
+
+/**
+ * Formats a version for permalinks. The mapping is omitted when it is what links without a mapping
+ * have always meant: Mojang mappings, or no mappings for unobfuscated versions.
+ */
+export function formatVersionWithMapping(versionId: string, mapping: MappingId | null | undefined): string {
+    if (!mapping || mapping === "mojmap") return versionId;
+    if (mapping === "none") {
+        const version = getKnownVersion(versionId);
+        if (version && isUnobfuscatedVersion(version)) return versionId;
+    }
+    return `${versionId}${MAPPING_SEPARATOR}${mapping}`;
+}
+
+/** Parses "1.12.2@feather" -> { version: "1.12.2", mapping: "feather" }; no/unknown suffix -> mapping undefined. */
+export function parseVersionWithMapping(value: string): { version: string; mapping?: MappingId } {
+    const index = value.lastIndexOf(MAPPING_SEPARATOR);
+    if (index > 0) {
+        const mapping = value.slice(index + 1);
+        if (isMappingId(mapping)) {
+            return { version: value.slice(0, index), mapping };
+        }
+    }
+    return { version: value };
+}

@@ -27,6 +27,12 @@ export default defineConfig({
   },
   test: {
     exclude: ['**/node_modules/**', '**/dist/**', 'tests/**'],
+    server: {
+      deps: {
+        // Its ESM build uses extensionless imports that Node cannot resolve on its own
+        inline: ['@katana-project/zip'],
+      },
+    },
   },
   server: {
     headers: {
