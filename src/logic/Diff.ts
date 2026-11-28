@@ -2,7 +2,10 @@ import { BehaviorSubject, combineLatest, from, map, Observable, switchMap, share
 import { minecraftJar, minecraftJarPipeline, minecraftVersionIds, type MinecraftJar } from "./MinecraftApi";
 import { currentResult, decompileResultPipeline } from "./Decompiler";
 import { calculatedLineChanges } from "./LineChanges";
-import { diffLeftSelectedMinecraftVersion, diffView, selectedMinecraftVersion } from "./State";
+import {
+    diffLeftSelectedMapping, diffLeftSelectedMinecraftVersion, diffView, selectedMapping, selectedMinecraftVersion,
+    type MappingRequest
+} from "./State";
 import type { DecompileResult } from "../workers/decompile/types";
 import { classNameFromClassFilePath, isClassFilePath, toClassFilePath, withoutClassExtension, type ClassFilePath, type ClassName } from "../utils/Names";
 
@@ -12,6 +15,8 @@ export interface EntryInfo {
 
 export interface DiffSide {
     selectedVersion: BehaviorSubject<string | null>;
+    /** Each side picks its own mapping set, so a version can be compared with itself under other mappings. */
+    selectedMapping: BehaviorSubject<MappingRequest>;
     jar: Observable<MinecraftJar>;
     entries: Observable<Map<ClassFilePath, EntryInfo>>;
     result: Observable<DecompileResult>;
@@ -24,12 +29,13 @@ export function getLeftDiff(): DiffSide {
     if (!leftDiff) {
         leftDiff = {} as DiffSide;
         leftDiff.selectedVersion = diffLeftSelectedMinecraftVersion;
+        leftDiff.selectedMapping = diffLeftSelectedMapping;
         combineLatest([diffView, leftDiff.selectedVersion, minecraftVersionIds]).subscribe(([isDiffView, version, versions]) => {
             if (isDiffView && !version && versions.length > 0) {
                 leftDiff!.selectedVersion.next(versions[1] || versions[0] || null);
             }
         });
-        leftDiff.jar = minecraftJarPipeline(leftDiff.selectedVersion);
+        leftDiff.jar = minecraftJarPipeline(leftDiff.selectedVersion, leftDiff.selectedMapping);
         leftDiff.entries = leftDiff.jar.pipe(
             switchMap(jar => from(getEntriesWithCRC(jar)))
         );
@@ -43,6 +49,7 @@ export function getRightDiff(): DiffSide {
     if (!rightDiff) {
         rightDiff = {
             selectedVersion: selectedMinecraftVersion,
+            selectedMapping: selectedMapping,
             jar: minecraftJar,
             entries: minecraftJar.pipe(
                 switchMap(jar => from(getEntriesWithCRC(jar)))
@@ -72,7 +79,9 @@ function ensureClearLineChangesSubscription() {
 
     combineLatest([
         diffLeftSelectedMinecraftVersion,
-        selectedMinecraftVersion
+        selectedMinecraftVersion,
+        diffLeftSelectedMapping,
+        selectedMapping,
     ]).subscribe(() => {
         calculatedLineChanges.next(new Map());
     });

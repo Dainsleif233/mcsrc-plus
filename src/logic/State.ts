@@ -7,6 +7,16 @@ import { enableTabs } from "./Settings";
 import { DEFAULT_VERSION, getVersionFromPermalink, type Version } from "./vineflower/versions";
 import { toClassFilePath, type ClassFilePath } from "../utils/Names";
 import type { ReferenceKey } from "../workers/jar-index/types";
+import { isMappingId, type MappingId } from "./mappings/MappingSets";
+
+/**
+ * Which mapping set to open a version with:
+ * - a MappingId: that set, when the version has it
+ * - "default": the version's default set (links without a mapping, e.g. Mojang mappings when available)
+ * - null: the user's preferred set when available, otherwise the default
+ * The jar pipeline replaces "default"/null/unavailable requests with the mapping actually used.
+ */
+export type MappingRequest = MappingId | "default" | null;
 
 const initialState = getInitialState();
 
@@ -50,15 +60,24 @@ const buildInitialTabState = () => {
     const permalinkHasVersion = !!(initialState.minecraftVersion && initialState.minecraftVersion.length > 0);
     const savedVersion = permalinkHasVersion ? null : saved?.minecraftVersion ?? null;
     const minecraftVersion = initialState.minecraftVersion || savedVersion || null;
+    const savedMapping = saved?.mapping && isMappingId(saved.mapping) ? saved.mapping : null;
+    // Permalinks without a mapping keep meaning what they always did: the version's default mappings
+    const mapping: MappingRequest = permalinkHasVersion ? (initialState.mapping ?? "default") : savedVersion ? savedMapping : null;
 
-    return { tabs: enableTabs.value || !active ? tabs : [active], active, minecraftVersion };
+    return { tabs: enableTabs.value || !active ? tabs : [active], active, minecraftVersion, mapping };
 };
 
-const { tabs: initialTabs, active: initialActive, minecraftVersion: initialMinecraftVersion } = buildInitialTabState();
+const {
+    tabs: initialTabs,
+    active: initialActive,
+    minecraftVersion: initialMinecraftVersion,
+    mapping: initialMapping,
+} = buildInitialTabState();
 
 /// All of the user controled global state should be defined here:
 
 export const selectedMinecraftVersion = new BehaviorSubject<string | null>(initialMinecraftVersion);
+export const selectedMapping = new BehaviorSubject<MappingRequest>(initialMapping);
 
 export const mobileDrawerOpen = new BehaviorSubject(false);
 export const selectedFile = new BehaviorSubject<ClassFilePath | undefined>(
@@ -84,6 +103,9 @@ export const initialSymbol: SymbolLink | undefined = initialState.symbol;
 
 export const diffView = new BehaviorSubject<boolean>(!!initialState.diff);
 export const diffLeftSelectedMinecraftVersion = new BehaviorSubject<string | null>(initialState.diff?.leftMinecraftVersion ?? null);
+export const diffLeftSelectedMapping = new BehaviorSubject<MappingRequest>(
+    initialState.diff ? (initialState.diff.leftMapping ?? "default") : null
+);
 export const diffSelectionSide = new BehaviorSubject<'left' | 'right' | null>(initialState.diff?.selectionSide ?? null);
 
 export function swapDiffSelectionSideIfPresent() {
@@ -103,5 +125,10 @@ selectedFile.pipe(pairwise()).subscribe(([previousFile, currentFile]) => {
 
 initialActive?.open();
 
-combineLatest([openTabs, openTab, selectedMinecraftVersion]).subscribe(([tabs, activeTab, minecraftVersion]) =>
-    persistTabState({ openTabs: serializeTabs(tabs), activeTabKey: activeTab?.key ?? null, minecraftVersion }));
+combineLatest([openTabs, openTab, selectedMinecraftVersion, selectedMapping]).subscribe(([tabs, activeTab, minecraftVersion, mapping]) =>
+    persistTabState({
+        openTabs: serializeTabs(tabs),
+        activeTabKey: activeTab?.key ?? null,
+        minecraftVersion,
+        mapping: isMappingId(mapping) ? mapping : null,
+    }));

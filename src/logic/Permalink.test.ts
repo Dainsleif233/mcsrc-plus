@@ -14,7 +14,9 @@ vi.mock('./State', () => ({
     diffLeftSelectedMinecraftVersion: { subscribe: vi.fn() },
     diffSelectionSide: { subscribe: vi.fn() },
     diffView: { subscribe: vi.fn() },
-    vineflowerVersion: { subscribe: vi.fn() }
+    vineflowerVersion: { subscribe: vi.fn() },
+    selectedMapping: { subscribe: vi.fn() },
+    diffLeftSelectedMapping: { subscribe: vi.fn() }
 }));
 
 vi.mock('./MinecraftApi', () => ({
@@ -23,7 +25,8 @@ vi.mock('./MinecraftApi', () => ({
 }));
 
 // Import the actual parsing function
-import { parsePathToState, symbolPermalink } from './Permalink';
+import { encodeVersionSegment, parsePathToState, symbolPermalink } from './Permalink';
+import { registerKnownVersions } from './mappings/MappingSets';
 
 describe('Permalink', () => {
     describe('symbol links', () => {
@@ -473,5 +476,84 @@ describe('Permalink', () => {
                 });
             });
         });
+    });
+});
+
+describe('Permalink mappings', () => {
+    it('keeps links without a mapping on the default mapping', () => {
+        const state = parsePathToState('1/1.21/net/minecraft/ChatFormatting')!;
+        expect(state.minecraftVersion).toBe('1.21');
+        expect(state.mapping).toBeUndefined();
+        expect('mapping' in state).toBe(false);
+
+        const diff = parsePathToState('2/diff/1.20/1.21/net/minecraft/ChatFormatting')!;
+        expect(diff.diff?.leftMinecraftVersion).toBe('1.20');
+        expect(diff.diff?.leftMapping).toBeUndefined();
+        expect(diff.mapping).toBeUndefined();
+    });
+
+    it('parses a mapping suffix on the version', () => {
+        const state = parsePathToState('2/1.12.2@feather/net/minecraft/client/Minecraft#L10')!;
+        expect(state.minecraftVersion).toBe('1.12.2');
+        expect(state.mapping).toBe('feather');
+        expect(state.file).toBe('net/minecraft/client/Minecraft.class');
+        expect(state.selectedLines).toEqual({ line: 10, lineEnd: undefined });
+
+        expect(parsePathToState('2/1.16.5%40legacy-yarn/net/minecraft/Foo')?.mapping).toBe('legacy-yarn');
+        expect(parsePathToState('2/b1.7.3@none')?.mapping).toBe('none');
+    });
+
+    it('parses a mapping per diff side', () => {
+        const state = parsePathToState('2/diff/1.16.5@yarn/1.16.5/net/minecraft/Foo#L3')!;
+        expect(state.diff).toEqual({ leftMinecraftVersion: '1.16.5', leftMapping: 'yarn', selectionSide: 'left' });
+        expect(state.minecraftVersion).toBe('1.16.5');
+        expect(state.mapping).toBeUndefined();
+
+        const right = parsePathToState('2/diff/1.12.2@mcp/1.12.2@srg')!;
+        expect(right.diff?.leftMapping).toBe('mcp');
+        expect(right.mapping).toBe('srg');
+    });
+
+    it('ignores unknown suffixes', () => {
+        const state = parsePathToState('2/1.21@unknown/net/minecraft/Foo')!;
+        expect(state.minecraftVersion).toBe('1.21@unknown');
+        expect(state.mapping).toBeUndefined();
+    });
+
+    it('parses symbol links with a mapping and for old versions', () => {
+        const state = parsePathToState('2/1.12.2@mcp/net/minecraft/client/Minecraft#getMinecraft()')!;
+        expect(state.minecraftVersion).toBe('1.12.2');
+        expect(state.mapping).toBe('mcp');
+        expect(state.symbol?.name).toBe('getMinecraft');
+
+        const old = parsePathToState('2/b1.7.3@feather/net/minecraft/client/Minecraft#theWorld')!;
+        expect(old.minecraftVersion).toBe('b1.7.3');
+        expect(old.mapping).toBe('feather');
+        expect(old.symbol?.type).toBe('field');
+    });
+
+    it('encodes the mapping, omitting the default ones', () => {
+        registerKnownVersions([
+            { id: '26.1', type: 'release', releaseTime: '2026-03-24T00:00:00+00:00' },
+            { id: '1.12.2', type: 'release', releaseTime: '2017-09-18T08:39:46+00:00' },
+        ]);
+        expect(encodeVersionSegment('1.21', 'mojmap')).toBe('1.21');
+        expect(encodeVersionSegment('1.21', null)).toBe('1.21');
+        expect(encodeVersionSegment('1.21', 'default')).toBe('1.21');
+        expect(encodeVersionSegment('26.1', 'none')).toBe('26.1');
+        expect(encodeVersionSegment('1.12.2', 'none')).toBe('1.12.2@none');
+        expect(encodeVersionSegment('1.12.2', 'feather')).toBe('1.12.2@feather');
+        expect(encodeVersionSegment('1.14 Pre-Release 1', 'yarn')).toBe('1.14%20Pre-Release%201@yarn');
+
+        expect(symbolPermalink('1.12.2', 'net/minecraft/client/Minecraft', { type: 'field', name: 'theWorld' }, 'mcp'))
+            .toBe('/2/1.12.2@mcp/net/minecraft/client/Minecraft#theWorld');
+    });
+
+    it('round-trips encoded versions', () => {
+        for (const [version, mapping] of [['1.12.2', 'feather'], ['1.14 Pre-Release 1', 'yarn'], ['13w12~', 'feather']] as const) {
+            const state = parsePathToState(`2/${encodeVersionSegment(version, mapping)}/net/minecraft/Foo`)!;
+            expect(state.minecraftVersion).toBe(version);
+            expect(state.mapping).toBe(mapping);
+        }
     });
 });

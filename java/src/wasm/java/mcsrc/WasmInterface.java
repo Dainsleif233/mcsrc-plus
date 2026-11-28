@@ -103,8 +103,8 @@ public final class WasmInterface {
     private static native JSObject declarationMetadata(String[] typeParameters, String[] exceptions, String[] recordComponents);
 
     @JSExport
-    public static void loadMappings(ArrayBuffer mappings) {
-        remapper = new ClassFileRemapper(toBytes(mappings));
+    public static void loadMappings(ArrayBuffer mappings, String format, String sourceNamespace, String targetNamespace) {
+        remapper = new ClassFileRemapper(toBytes(mappings), format, sourceNamespace, targetNamespace);
     }
 
     @JSExport

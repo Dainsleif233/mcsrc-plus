@@ -2,7 +2,8 @@ import * as Comlink from "comlink";
 import { openJar } from "../../utils/Jar";
 import { classNameFromClassFilePath, isClassFilePath, toClassFilePath } from "../../utils/Names";
 import { writeZip } from "./zip";
-import type { RemapClassJob, RemapWorker, RemapWorkerResult, RemapWorkerStats } from "./worker";
+import type { MappingsInfo, RemapClassJob, RemapWorker, RemapWorkerResult, RemapWorkerStats } from "./worker";
+import type { LoadedMappings } from "../../logic/mappings/MappingSets";
 
 const batchSize = 8;
 const maxWorkers = 8;
@@ -18,9 +19,15 @@ function createWorker() {
 export async function remapMinecraftJar(
     version: string,
     jarBlob: Blob,
-    mappingsBlob: Blob,
+    mappings: LoadedMappings,
     onProgress?: (percent: number) => void,
 ): Promise<Blob> {
+    const mappingsBlob = mappings.blob;
+    const mappingsInfo: MappingsInfo = {
+        format: mappings.format,
+        sourceNamespace: mappings.sourceNamespace,
+        targetNamespace: mappings.targetNamespace,
+    };
     const startTime = performance.now();
     const threads = Math.max(1, Math.min(maxWorkers, (navigator.hardwareConcurrency || 4) - 1));
     const workers = Array.from({ length: threads }, () => createWorker());
@@ -28,7 +35,7 @@ export async function remapMinecraftJar(
     try {
         const jar = await openJar(version, jarBlob);
         const classMapStartTime = performance.now();
-        const obfToDeobf = await workers[0].c.getObfToDeobf(mappingsBlob);
+        const obfToDeobf = await workers[0].c.getObfToDeobf(mappingsBlob, mappingsInfo);
         const classMapLoadMs = performance.now() - classMapStartTime;
         const classPaths = Object.keys(jar.entries).filter(isClassFilePath);
         const jobs = createRemapJobs(classPaths, obfToDeobf);
@@ -73,7 +80,7 @@ export async function remapMinecraftJar(
 
         try {
             workerResults = await Promise.all(workers.map(worker =>
-                worker.c.remapClasses(version, jarBlob, mappingsBlob, remapIndex, jobs, stateBuffer, batchSize, remapLogger)
+                worker.c.remapClasses(version, jarBlob, mappingsBlob, mappingsInfo, remapIndex, jobs, stateBuffer, batchSize, remapLogger)
             ));
         } finally {
             remapIndex.classData.length = 0;
@@ -87,7 +94,7 @@ export async function remapMinecraftJar(
         const zipMs = performance.now() - zipStartTime;
         const totalMs = performance.now() - startTime;
         const remapMs = timings.loadMappingsMs + timings.openJarMs + timings.readMs + timings.remapMs + timings.crcMs + timings.compressMs;
-        console.log(`Remapped ${results.length} classes for ${version}: indexing=${formatMs(remapIndexMs)} remapping=${formatMs(remapMs)} total=${formatMs(totalMs)}`);
+        console.log(`Remapped ${results.length} classes for ${version} (${mappings.mappingId} ${mappings.identity}): indexing=${formatMs(remapIndexMs)} remapping=${formatMs(remapMs)} total=${formatMs(totalMs)}`);
         console.log(
             `[remap:${version}] workers=${threads} classes=${timings.classes} ` +
             `classMapLoad=${formatMs(classMapLoadMs)} remapIndex=${formatMs(remapIndexMs)} loadMappings=${formatMs(timings.loadMappingsMs)} openJar=${formatMs(timings.openJarMs)} ` +

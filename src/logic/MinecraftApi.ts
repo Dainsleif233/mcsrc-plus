@@ -6,7 +6,12 @@ import { fromFetch } from "rxjs/fetch";
 import { agreedEula } from "./Settings";
 import { consumeResponseWithProgress, HttpStreamReader, openJar, type Jar } from "../utils/Jar";
 import { read } from "@katana-project/zip";
-import { selectedMinecraftVersion } from "./State";
+import { selectedMapping, selectedMinecraftVersion, type MappingRequest } from "./State";
+import { preferredMapping } from "./Settings";
+import {
+    getMappingSet, isUnobfuscatedVersion, registerKnownVersions, resolveMapping,
+    type LoadedMappings, type MappingId,
+} from "./mappings/MappingSets";
 import { remapMinecraftJar } from "../workers/remap/client";
 
 import EXPERIMENTAL_VERSIONS from "./experimental_versions.json";
@@ -59,6 +64,8 @@ interface VersionDownload {
 
 export interface MinecraftJar {
     version: string;
+    /** The mapping set the jar was remapped with ("none" for the original jar). */
+    mapping: MappingId;
     jar: Jar;
     blob: Blob;
     metadata: MinecraftJarMetadata;
@@ -66,7 +73,9 @@ export interface MinecraftJar {
 
 export interface MinecraftJarMetadata {
     jarSha1?: string;
-    mappingsSha1?: string;
+    mappingId: MappingId;
+    /** Identifies the exact mapping file(s), e.g. the Mojang mappings sha1 or "1.16.5+build.10". */
+    mappingsIdentity?: string;
     remapped: boolean;
 }
 
@@ -74,6 +83,7 @@ export const minecraftVersions = agreedEula.observable.pipe(
     filter(agreed => agreed),
     switchMap(() => from(fetchVersions())),
     tap(versions => {
+        registerKnownVersions(versions);
         // On inital load, if we dont have a version selected or the selected version is not valid, default to the latest version.
         const currentVersion = selectedMinecraftVersion.value;
         const isValid = currentVersion !== null && versions.some(v => v.id === currentVersion);
@@ -103,6 +113,7 @@ export const queuedMinecraftVersions = new BehaviorSubject<string[]>([]);
 
 interface MinecraftLoadRequest {
     version: VersionListEntry;
+    mapping: MappingId;
     subscriber: Subscriber<MinecraftJar>;
 }
 
@@ -127,7 +138,7 @@ minecraftLoadRequests.pipe(
         }
 
         // Keep the queue subscribed until the promise settles, even if the selected version changes.
-        return defer(() => downloadMinecraftJar(request.version)).pipe(
+        return defer(() => downloadMinecraftJar(request.version, request.mapping)).pipe(
             tap(request.subscriber),
             catchError(() => EMPTY),
             finalize(() => minecraftLoadProgress.next(undefined))
@@ -135,9 +146,9 @@ minecraftLoadRequests.pipe(
     })
 ).subscribe();
 
-function queueMinecraftJar(version: VersionListEntry): Observable<MinecraftJar> {
+function queueMinecraftJar(version: VersionListEntry, mapping: MappingId): Observable<MinecraftJar> {
     return new Observable(subscriber => {
-        const request = { version, subscriber };
+        const request = { version, mapping, subscriber };
         pendingMinecraftLoads.add(request);
         updateQueuedVersions();
         minecraftLoadRequests.next(request);
@@ -145,21 +156,55 @@ function queueMinecraftJar(version: VersionListEntry): Observable<MinecraftJar> 
     });
 }
 
-export const REMAPPED_JAR_CACHE_VERSION = 7;
+export const REMAPPED_JAR_CACHE_VERSION = 8;
 
-export const minecraftJar = minecraftJarPipeline(selectedMinecraftVersion);
-export function minecraftJarPipeline(source$: Observable<string | null>): Observable<MinecraftJar> {
+export const minecraftJar = minecraftJarPipeline(selectedMinecraftVersion, selectedMapping);
+
+/**
+ * Resolves the mapping request for a version (see resolveMapping) and writes the effective mapping
+ * back into the request subject, so the UI and permalinks always show what is loaded.
+ */
+export function resolvedMappingPipeline(
+    version$: Observable<string | null>,
+    mapping$: BehaviorSubject<MappingRequest>,
+): Observable<{ version: VersionListEntry; mapping: MappingId }> {
     return combineLatest([
-        source$.pipe(
+        version$.pipe(
             filter(id => id !== null),
             distinctUntilChanged()
         ),
+        mapping$.pipe(distinctUntilChanged()),
         minecraftVersions
     ]).pipe(
-        map(([version, versions]) => versions.find(v => v.id === version)),
-        filter((version) => version !== undefined),
-        tap((version) => console.log(`Opening Minecraft jar ${version.id}`)),
-        switchMap(version => queueMinecraftJar(version)),
+        map(([versionId, request, versions]) => ({ version: versions.find(v => v.id === versionId), request })),
+        filter((selection): selection is { version: VersionListEntry; request: MappingRequest } => selection.version !== undefined),
+        switchMap(({ version, request }) => from(resolveMapping(
+            version,
+            request === "default" ? null : request,
+            request === "default" ? null : preferredMapping.value || null,
+        )).pipe(
+            map(mapping => ({ version, mapping, request })),
+        )),
+        tap(({ mapping, request }) => {
+            if (request !== mapping) {
+                // Defer so the current emission completes before the request subject changes
+                queueMicrotask(() => {
+                    if (mapping$.value === request) mapping$.next(mapping);
+                });
+            }
+        }),
+        map(({ version, mapping }) => ({ version, mapping })),
+        distinctUntilChanged((a, b) => a.version.id === b.version.id && a.mapping === b.mapping),
+    );
+}
+
+export function minecraftJarPipeline(
+    version$: Observable<string | null>,
+    mapping$: BehaviorSubject<MappingRequest>,
+): Observable<MinecraftJar> {
+    return resolvedMappingPipeline(version$, mapping$).pipe(
+        tap(({ version, mapping }) => console.log(`Opening Minecraft jar ${version.id} (${mapping} mappings)`)),
+        switchMap(({ version, mapping }) => queueMinecraftJar(version, mapping)),
         shareReplay({ bufferSize: 1, refCount: false })
     );
 }
@@ -177,9 +222,9 @@ async function getJson<T>(url: string): Promise<T> {
 
 async function fetchVersions(): Promise<VersionListEntry[]> {
     const mojang = await getJson<VersionsList>(VERSIONS_URL);
+    // Every version can be opened: at least without mappings ("none"), see mappings/MappingSets.ts
     const allVersions = mojang.versions.concat(EXPERIMENTAL_VERSIONS.versions);
-    const filteredVersions = allVersions.filter(isSupported);
-    const versions = filteredVersions
+    const versions = allVersions
         .sort((a, b) => b.releaseTime.localeCompare(a.releaseTime));
     return versions;
 }
@@ -215,31 +260,19 @@ export function fetchJavaRuntimes() {
 }
 
 export function isUnobfuscated(version: VersionListEntry): boolean {
-    // Not present in the official manifest, but used by entries in EXPERIMENTAL_VERSIONS
-    if (version.type === 'unobfuscated') return true;
-    // Any version released after 2025-12-16 is unobfuscated (starting from 26.1-snapshot-1)
-    if (new Date(version.releaseTime) >= new Date("2025-12-16")) return true;
-    if (version.id === 'c0.0.13a' || version.id === 'c0.0.11a') return true;
-    if (version.id.startsWith('rd-')) return true;
-    return false;
+    return isUnobfuscatedVersion(version);
 }
 
-function isSupported(version: VersionListEntry): boolean {
-    if(isUnobfuscated(version)) return true;
-    // This version was released after the first snapshot with official mappings,
-    // but its mappings were never published.
-    if (version.id === '1.14_combat-3') return false;
-    // Versions starting from 19w36a (released on 2019-09-04) have official mappings available
-    if (new Date(version.releaseTime) >= new Date("2019-09-04")) return true;
-    // Official mappings were backported to 1.14.4
-    if (version.id === "1.14.4") return true;
-    return false;
-}
-
-export function getRemappedJarCacheKey(version: string, download: VersionDownload, mappings: VersionDownload): string {
+export function getRemappedJarCacheKey(version: string, download: VersionDownload, mappingId: MappingId, mappingsIdentity: string): string {
     const jarKey = download.sha1 ?? encodeURIComponent(download.url);
-    const mappingsKey = mappings.sha1 ?? encodeURIComponent(mappings.url);
-    return `https://mcsrc.dev/cache/remapped-jars/v${REMAPPED_JAR_CACHE_VERSION}/${version}/${jarKey}/${mappingsKey}.jar`;
+    const mappingsKey = encodeURIComponent(mappingsIdentity);
+    return `https://mcsrc.dev/cache/remapped-jars/v${REMAPPED_JAR_CACHE_VERSION}/${encodeURIComponent(version)}/${jarKey}/${mappingId}/${mappingsKey}.jar`;
+}
+
+/** Jar names include the mapping set so jars of one version with different mappings never share caches. */
+export function minecraftJarName(versionId: string, mapping: MappingId): string {
+    const name = mapping === "mojmap" || mapping === "none" ? versionId : `${versionId}@${mapping}`;
+    return minecraftJarSide === 'server' ? `${name}-server` : name;
 }
 
 async function fetchVersionManifest(version: VersionListEntry): Promise<VersionManifest> {
@@ -294,80 +327,85 @@ async function fetchServerJar(download: VersionDownload, onProgress: (percent: n
     return blob;
 }
 
-async function downloadMinecraftJar(version: VersionListEntry): Promise<MinecraftJar> {
+async function downloadMinecraftJar(version: VersionListEntry, mapping: MappingId): Promise<MinecraftJar> {
     minecraftLoadProgress.next({ version: version.id, stage: "downloading", percent: 0 });
-    console.log(`Downloading Minecraft jar for version: ${version.id}`);
+    console.log(`Downloading Minecraft jar for version: ${version.id} (${mapping} mappings)`);
     const versionManifest = await fetchVersionManifest(version);
     const download = versionManifest.downloads[minecraftJarSide];
-    const mappings = versionManifest.downloads[`${minecraftJarSide}_mappings`];
 
     if (!download) {
         throw new Error(`No ${minecraftJarSide} jar available for Minecraft ${version.id}`);
     }
 
-    const { blob, remapped } = await prepareMinecraftJarBlob(version.id, download, mappings);
+    const { blob, remapped, mappingsIdentity } = await prepareMinecraftJarBlob(version, versionManifest, download, mapping);
     minecraftLoadProgress.next({ version: version.id, stage: "opening", percent: 100 });
-    const jarName = minecraftJarSide === 'server' ? `${version.id}-server` : version.id;
-    const jar = await openJar(jarName, blob);
+    const jar = await openJar(minecraftJarName(version.id, mapping), blob);
     return {
         version: version.id,
+        mapping,
         jar,
         blob,
         metadata: {
             jarSha1: download.sha1,
-            mappingsSha1: mappings?.sha1,
+            mappingId: mapping,
+            mappingsIdentity,
             remapped,
         },
     };
 }
 
+function loadMappings(version: VersionListEntry, versionManifest: VersionManifest, mapping: MappingId): Promise<LoadedMappings | null> {
+    return getMappingSet(mapping).load(version, {
+        side: minecraftJarSide,
+        fetchBlob: url => cachedFetch(url),
+        mojangMappings: async () => versionManifest.downloads[`${minecraftJarSide}_mappings`],
+    });
+}
+
+async function fetchMinecraftJarBlob(download: VersionDownload, onProgress: (percent: number) => void): Promise<Blob> {
+    return minecraftJarSide === 'server' ? fetchServerJar(download, onProgress) : cachedFetch(download.url, onProgress);
+}
+
 async function prepareMinecraftJarBlob(
-    version: string,
+    version: VersionListEntry,
+    versionManifest: VersionManifest,
     download: VersionDownload,
-    mappings?: VersionDownload,
-): Promise<{ blob: Blob, remapped: boolean; }> {
-    const cacheKey = mappings ? getRemappedJarCacheKey(version, download, mappings) : null;
-    const cache = cacheKey && 'caches' in window ? await caches.open(CACHE_NAME) : null;
-    const cachedResponse = cacheKey ? await cache?.match(cacheKey) : undefined;
+    mapping: MappingId,
+): Promise<{ blob: Blob, remapped: boolean; mappingsIdentity?: string }> {
+    const onProgress = (percent: number) => {
+        minecraftLoadProgress.next({ version: version.id, stage: "downloading", percent });
+    };
+
+    if (mapping === "none") {
+        return { blob: await fetchMinecraftJarBlob(download, onProgress), remapped: false };
+    }
+
+    // Mappings are needed first: their identity is part of the remapped jar cache key.
+    const mappings = await loadMappings(version, versionManifest, mapping);
+    if (!mappings) {
+        return { blob: await fetchMinecraftJarBlob(download, onProgress), remapped: false };
+    }
+
+    const cacheKey = getRemappedJarCacheKey(version.id, download, mapping, mappings.identity);
+    const cache = 'caches' in window ? await caches.open(CACHE_NAME) : null;
+    const cachedResponse = await cache?.match(cacheKey);
 
     if (cachedResponse) {
-        return { blob: await cachedResponse.blob(), remapped: true };
+        return { blob: await cachedResponse.blob(), remapped: true, mappingsIdentity: mappings.identity };
     }
 
-    const onProgress = (percent: number) => {
-        minecraftLoadProgress.next({ version, stage: "downloading", percent });
-    };
-    const [jarResult, mappingsResult] = await Promise.allSettled([
-        minecraftJarSide === 'server' ? fetchServerJar(download, onProgress) : cachedFetch(download.url, onProgress),
-        mappings ? cachedFetch(mappings.url) : Promise.resolve(null)
-    ]);
+    const rawBlob = await fetchMinecraftJarBlob(download, onProgress);
 
-    // Both requests must settle before releasing the queue, including on download failure.
-    if (jarResult.status === "rejected") {
-        throw jarResult.reason;
-    }
-    if (mappingsResult.status === "rejected") {
-        throw mappingsResult.reason;
-    }
-
-    const rawBlob = jarResult.value;
-    const mappingsBlob = mappingsResult.value;
-    if (!mappingsBlob) {
-        return { blob: rawBlob, remapped: false };
-    }
-
-    minecraftLoadProgress.next({ version, stage: "remapping", percent: 0 });
-    const blob = await remapMinecraftJar(version, rawBlob, mappingsBlob, percent => {
-        minecraftLoadProgress.next({ version, stage: "remapping", percent });
+    minecraftLoadProgress.next({ version: version.id, stage: "remapping", percent: 0 });
+    const blob = await remapMinecraftJar(version.id, rawBlob, mappings, percent => {
+        minecraftLoadProgress.next({ version: version.id, stage: "remapping", percent });
     });
 
     try {
-        if (cacheKey) {
-            await cache?.put(cacheKey, new Response(blob));
-        }
+        await cache?.put(cacheKey, new Response(blob));
     } catch (error) {
-        console.warn(`Failed to cache remapped jar for ${version}`, error);
+        console.warn(`Failed to cache remapped jar for ${version.id}`, error);
     }
 
-    return { blob, remapped: true };
+    return { blob, remapped: true, mappingsIdentity: mappings.identity };
 }

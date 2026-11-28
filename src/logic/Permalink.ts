@@ -1,12 +1,18 @@
 import { combineLatest } from "rxjs";
 import { resetPermalinkAffectingSettings, supportsPermalinking } from "./Settings";
-import { diffLeftSelectedMinecraftVersion, diffSelectionSide, diffView, vineflowerVersion, selectedFile, selectedLines, selectedMinecraftVersion } from "./State";
+import {
+    diffLeftSelectedMapping, diffLeftSelectedMinecraftVersion, diffSelectionSide, diffView, vineflowerVersion,
+    selectedFile, selectedLines, selectedMapping, selectedMinecraftVersion, type MappingRequest
+} from "./State";
+import { formatVersionWithMapping, isMappingId, parseVersionWithMapping, type MappingId } from "./mappings/MappingSets";
 import { vineflowerVersionToPermalinkVersion } from "./vineflower/versions";
 import { outerClassFilePath, toClassFilePath, withoutClassExtension, type ClassFilePath } from "../utils/Names";
 
 export interface State {
     version: number; // Allows us to change the permalink structure in the future
     minecraftVersion: string;
+    /** Mapping set encoded as "<version>@<mapping>"; undefined for links without one (default mapping). */
+    mapping?: MappingId;
     file: ClassFilePath | undefined;
     selectedLines: {
         line: number;
@@ -15,6 +21,7 @@ export interface State {
     symbol?: SymbolLink;
     diff?: {
         leftMinecraftVersion: string;
+        leftMapping?: MappingId;
         selectionSide?: 'left' | 'right'; // if it's undefined, default to right
     };
 }
@@ -34,11 +41,22 @@ export interface MethodSymbolLink {
 
 export type SymbolLink = FieldSymbolLink | MethodSymbolLink;
 
-export function symbolPermalink(minecraftVersion: string, className: string, symbol: SymbolLink): string {
+export function symbolPermalink(minecraftVersion: string, className: string, symbol: SymbolLink, mapping?: MappingId | null): string {
     const name = encodeURIComponent(symbol.name);
-    if (symbol.type === 'field') return `/2/${encodeURIComponent(minecraftVersion)}/${className}#${name}`;
+    const version = encodeVersionSegment(minecraftVersion, mapping);
+    if (symbol.type === 'field') return `/2/${version}/${className}#${name}`;
 
-    return `/2/${encodeURIComponent(minecraftVersion)}/${className}#${name}(${symbol.parameterTypes.join(',')})`;
+    return `/2/${version}/${className}#${name}(${symbol.parameterTypes.join(',')})`;
+}
+
+/** "1.12.2" + "feather" -> "1.12.2@feather" (the "@" is kept readable). */
+export function encodeVersionSegment(minecraftVersion: string, mapping?: MappingId | MappingRequest | null): string {
+    const formatted = formatVersionWithMapping(minecraftVersion, isMappingId(mapping) ? mapping : null);
+    return encodeURIComponent(formatted).replace(/%40/g, '@');
+}
+
+function decodeVersionSegment(segment: string): { version: string; mapping?: MappingId } {
+    return parseVersionWithMapping(decodeURIComponent(segment));
 }
 
 const DEFAULT_STATE: State = {
@@ -52,9 +70,9 @@ export const parsePathToState = (path: string): State | null => {
     const symbolMatch = path.match(/#([^:()]+)(?:\(([^()]*)\))?$/);
     const lineMatch = path.match(/(?:#|%23)([LR])(\d+)(?:-(\d+))?$/);
     if (symbolMatch && !lineMatch && path.startsWith('2/') && !path.startsWith('2/diff/')) {
-        const symbolPath = path.slice(0, symbolMatch.index).match(/^2\/(\d[^/]*)\/(.+)$/);
+        const symbolPath = path.slice(0, symbolMatch.index).match(/^2\/((?:\d|[abc]\d|rd-|inf-)[^/]*)\/(.+)$/);
         if (!symbolPath) return null;
-        const minecraftVersion = parsePathToState(`2/${symbolPath[1]}`)!.minecraftVersion;
+        const { minecraftVersion, mapping } = parsePathToState(`2/${symbolPath[1]}`)!;
         const className = symbolPath[2];
         const name = decodeURIComponent(symbolMatch[1]);
         let symbol: SymbolLink;
@@ -69,6 +87,7 @@ export const parsePathToState = (path: string): State | null => {
         return {
             ...DEFAULT_STATE,
             minecraftVersion,
+            ...(mapping ? { mapping } : {}),
             file: outerClassFilePath(toClassFilePath(className)),
             symbol
         };
@@ -107,23 +126,26 @@ export const parsePathToState = (path: string): State | null => {
         if (segments.length < 4) {
             return null;
         }
-        const leftMinecraftVersion = decodeURIComponent(segments[2]);
-        const rightMinecraftVersion = decodeURIComponent(segments[3]);
+        const left = decodeVersionSegment(segments[2]);
+        const right = decodeVersionSegment(segments[3]);
         const filePath = segments.slice(4).join('/');
         const supportsLineNumbers = version === 2;
         return {
             version: DEFAULT_STATE.version, // Version 1 diff links have no line selection and can be safely upgraded.
-            minecraftVersion: rightMinecraftVersion,
+            minecraftVersion: right.version,
+            ...(right.mapping ? { mapping: right.mapping } : {}),
             file: filePath ? toClassFilePath(filePath) : undefined,
             selectedLines: supportsLineNumbers && lineNumber ? { line: lineNumber, lineEnd: lineEnd || undefined } : null,
             diff: {
-                leftMinecraftVersion,
+                leftMinecraftVersion: left.version,
+                ...(left.mapping ? { leftMapping: left.mapping } : {}),
                 ...(supportsLineNumbers && diffSide ? { selectionSide: diffSide } : {})
             }
         };
     }
 
-    let minecraftVersion = decodeURIComponent(segments[1]);
+    const parsedVersion = decodeVersionSegment(segments[1]);
+    let minecraftVersion = parsedVersion.version;
     const filePath = segments.slice(2).join('/');
 
     // Backwards compatibility with the incorrect version name used previously
@@ -140,6 +162,7 @@ export const parsePathToState = (path: string): State | null => {
     return {
         version,
         minecraftVersion,
+        ...(parsedVersion.mapping ? { mapping: parsedVersion.mapping } : {}),
         file: filePath ? toClassFilePath(filePath) : undefined,
         selectedLines: lineNumber ? { line: lineNumber, lineEnd: lineEnd || undefined } : null
     };
@@ -185,7 +208,9 @@ if (typeof window !== "undefined") {
             supportsPermalinking,
             diffView,
             diffSelectionSide,
-            vineflowerVersion
+            vineflowerVersion,
+            selectedMapping,
+            diffLeftSelectedMapping,
         ]).subscribe(([
             minecraftVersion,
             diffLeftMinecraftVersion,
@@ -194,7 +219,9 @@ if (typeof window !== "undefined") {
             supported,
             diffView,
             diffSelectionSide,
-            vineflowerVersion
+            vineflowerVersion,
+            mapping,
+            diffLeftMapping,
         ]) => {
             if (!file && !diffView) {
                 window.location.hash = '';
@@ -217,7 +244,7 @@ if (typeof window !== "undefined") {
             let url = `/${vineflowerVersionToPermalinkVersion(vineflowerVersion)}/`;
 
             if (diffView) {
-                url += `diff/${diffLeftMinecraftVersion}/${minecraftVersion}`;
+                url += `diff/${encodeVersionSegment(diffLeftMinecraftVersion ?? "", diffLeftMapping)}/${encodeVersionSegment(minecraftVersion ?? "", mapping)}`;
                 if (file) {
                     url += `/${withoutClassExtension(file)}`;
                 }
@@ -233,7 +260,7 @@ if (typeof window !== "undefined") {
                     }
                 }
             } else {
-                url += `${minecraftVersion}/${withoutClassExtension(file!)}`;
+                url += `${encodeVersionSegment(minecraftVersion ?? "", mapping)}/${withoutClassExtension(file!)}`;
 
                 if (selectedLines) {
                     const { line, lineEnd } = selectedLines;

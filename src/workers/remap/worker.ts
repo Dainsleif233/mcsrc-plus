@@ -31,6 +31,13 @@ export interface RemapWorkerStats {
     outputBytes: number;
 }
 
+export interface MappingsInfo {
+    /** proguard | tiny1 | tsrg | srg, see ClassFileRemapper.java */
+    format: string;
+    sourceNamespace: string;
+    targetNamespace: string;
+}
+
 export interface RemapIndex {
     classData: string[];
     memberData: string[];
@@ -58,9 +65,9 @@ export class RemapWorker {
         return this.#remapper;
     }
 
-    async getObfToDeobf(mappingsBlob: Blob): Promise<Map<string, string>> {
+    async getObfToDeobf(mappingsBlob: Blob, mappings: MappingsInfo): Promise<Map<string, string>> {
         const remapper = await this.getRemapper();
-        remapper.loadMappings(await mappingsBlob.arrayBuffer());
+        remapper.loadMappings(await mappingsBlob.arrayBuffer(), mappings.format, mappings.sourceNamespace, mappings.targetNamespace);
         return remapper.getObfToDeobf();
     }
 
@@ -125,6 +132,7 @@ export class RemapWorker {
         jarName: string,
         jarBlob: Blob,
         mappingsBlob: Blob,
+        mappings: MappingsInfo,
         remapIndex: RemapIndex,
         jobs: RemapClassJob[],
         stateBuffer: SharedArrayBuffer,
@@ -148,7 +156,7 @@ export class RemapWorker {
 
         try {
             let time = performance.now();
-            remapper.loadMappings(await mappingsBlob.arrayBuffer());
+            remapper.loadMappings(await mappingsBlob.arrayBuffer(), mappings.format, mappings.sourceNamespace, mappings.targetNamespace);
             remapper.loadRemapIndex(remapIndex.classData, remapIndex.memberData);
             remapIndex.classData.length = 0;
             remapIndex.memberData.length = 0;
@@ -252,7 +260,7 @@ function toUint8Array(bytes: Int8Array): Uint8Array<ArrayBuffer> {
 interface Remapper {
     index(data: ArrayBufferLike): void;
     indexRemapData(data: ArrayBufferLike): void;
-    loadMappings(data: ArrayBufferLike): void;
+    loadMappings(data: ArrayBufferLike, format: string, sourceNamespace: string, targetNamespace: string): void;
     clearIndex(): void;
     clearRemapperState(): void;
     remapEntry(classData: ArrayBufferLike): Int8Array;

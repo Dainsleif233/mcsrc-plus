@@ -2,6 +2,7 @@
 import { BehaviorSubject, combineLatest, distinctUntilChanged, map, Observable, switchMap } from "rxjs";
 import { activeJavadocFile, javadocAltersDecompileOutput } from "../javadoc/JavadocState";
 import * as decompiler from "../workers/decompile/client";
+import { MAPPING_IDS, type MappingId } from "./mappings/MappingSets";
 
 
 export type ModifierKey = 'Ctrl' | 'Alt' | 'Shift';
@@ -174,6 +175,8 @@ export const unifiedDiff = new BooleanSetting('unified_diff', false);
 export const sortDiff = new BooleanSetting('sortDiff', true);
 export const favoriteMinecraftVersions = new StringArraySetting('favorite_minecraft_versions', []);
 export const showSnapshotVersions = new BooleanSetting('show_snapshot_versions', true);
+/** The mapping set the user last picked; used for other versions whenever it is available. */
+export const preferredMapping = new StringSetting<MappingId | "">('preferred_mapping', '', ['', ...MAPPING_IDS] as const);
 export const focusSearch = new KeybindSetting('focus_search', 'Ctrl+ ');
 export const showStructure = new KeybindSetting('show_structure', 'Ctrl+F12');
 
