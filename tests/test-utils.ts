@@ -154,6 +154,7 @@ export async function setupTest(page: Page) {
         localStorage.setItem('setting_eula', 'true');
         localStorage.setItem('setting_show_snapshot_versions', 'true');
         localStorage.setItem('setting_favorite_minecraft_versions', '[]');
+        localStorage.setItem('setting_auto_download_jars', 'true');
         if (!preferWasm) {
             // Use JS runtime to avoid WASM compatibility issues in WebKit
             localStorage.setItem('setting_prefer_wasm_decompiler', 'false');

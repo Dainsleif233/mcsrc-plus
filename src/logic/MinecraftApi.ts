@@ -3,7 +3,7 @@ import {
     filter, finalize, from, map, Observable, shareReplay, Subject, switchMap, tap, type Subscriber
 } from "rxjs";
 import { fromFetch } from "rxjs/fetch";
-import { agreedEula } from "./Settings";
+import { agreedEula, autoDownloadJars, downloadedJars } from "./Settings";
 import { consumeResponseWithProgress, HttpStreamReader, openJar, type Jar } from "../utils/Jar";
 import { read } from "@katana-project/zip";
 import { selectedMapping, selectedMinecraftVersion, type MappingRequest } from "./State";
@@ -156,6 +156,63 @@ function queueMinecraftJar(version: VersionListEntry, mapping: MappingId): Obser
     });
 }
 
+export interface PendingJarDownload {
+    key: string;
+    version: string;
+    mapping: MappingId;
+}
+
+/** Jars waiting for the user to press Download (see awaitJarDownloadApproval). */
+export const pendingJarDownloads = new BehaviorSubject<PendingJarDownload[]>([]);
+const approvedJarDownloads = new BehaviorSubject<ReadonlySet<string>>(new Set());
+
+function jarDownloadKey(version: string, mapping: MappingId): string {
+    return `${version}@${mapping}`;
+}
+
+export function approveJarDownload(key: string) {
+    if (approvedJarDownloads.value.has(key)) return;
+    approvedJarDownloads.next(new Set([...approvedJarDownloads.value, key]));
+}
+
+function rememberDownloadedJar(key: string) {
+    if (!downloadedJars.value.includes(key)) {
+        // Keep the list bounded; the oldest entries fall off first.
+        downloadedJars.value = [...downloadedJars.value, key].slice(-200);
+    }
+}
+
+/**
+ * Emits once the jar may be downloaded: right away when automatic downloads are on or the jar was
+ * downloaded before, otherwise after approveJarDownload is called for it.
+ */
+function awaitJarDownloadApproval(version: string, mapping: MappingId): Observable<void> {
+    const key = jarDownloadKey(version, mapping);
+    return new Observable<void>(subscriber => {
+        const entry: PendingJarDownload = { key, version, mapping };
+        let pending = false;
+        const removePending = () => {
+            if (!pending) return;
+            pending = false;
+            pendingJarDownloads.next(pendingJarDownloads.value.filter(item => item !== entry));
+        };
+        const subscription = combineLatest([autoDownloadJars.observable, approvedJarDownloads]).subscribe(([auto, approved]) => {
+            if (auto || approved.has(key) || downloadedJars.value.includes(key)) {
+                removePending();
+                subscriber.next();
+                subscriber.complete();
+            } else if (!pending) {
+                pending = true;
+                pendingJarDownloads.next([...pendingJarDownloads.value.filter(item => item.key !== key), entry]);
+            }
+        });
+        return () => {
+            subscription.unsubscribe();
+            removePending();
+        };
+    });
+}
+
 export const REMAPPED_JAR_CACHE_VERSION = 8;
 
 export const minecraftJar = minecraftJarPipeline(selectedMinecraftVersion, selectedMapping);
@@ -204,7 +261,10 @@ export function minecraftJarPipeline(
 ): Observable<MinecraftJar> {
     return resolvedMappingPipeline(version$, mapping$).pipe(
         tap(({ version, mapping }) => console.log(`Opening Minecraft jar ${version.id} (${mapping} mappings)`)),
-        switchMap(({ version, mapping }) => queueMinecraftJar(version, mapping)),
+        switchMap(({ version, mapping }) => awaitJarDownloadApproval(version.id, mapping).pipe(
+            switchMap(() => queueMinecraftJar(version, mapping)),
+            tap(() => rememberDownloadedJar(jarDownloadKey(version.id, mapping))),
+        )),
         shareReplay({ bufferSize: 1, refCount: false })
     );
 }

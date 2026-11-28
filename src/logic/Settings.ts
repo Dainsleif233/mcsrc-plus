@@ -168,6 +168,10 @@ export const showClassHistoryIcons = new BooleanSetting('show_class_history_icon
 export const includeMethodHierarchy = new BooleanSetting('include_method_hierarchy', true);
 export const compactPackages = new BooleanSetting('compact_packages', true);
 export const autoJarIndex = new BooleanSetting('auto_jar_index', true);
+/** When off, a Minecraft jar is only downloaded after the user asks for it (jars downloaded before load straight away). */
+export const autoDownloadJars = new BooleanSetting('auto_download_jars', false);
+/** Jars ("<version>@<mapping>") the user has downloaded before; these open without asking again. */
+export const downloadedJars = new StringArraySetting('downloaded_jars', []);
 export const editorFontZoom = new NumberSetting('editor_font_zoom', 0);
 export const displayLambdas = new BooleanSetting('display_lambdas', false);
 export const bytecode = new BooleanSetting('bytecode', false);
