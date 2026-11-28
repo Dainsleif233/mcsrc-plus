@@ -1,9 +1,24 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import svgr from 'vite-plugin-svgr';
+import { execSync } from 'node:child_process';
+
+// Revision shown on the page: GitHub Actions provides GITHUB_SHA, local builds ask git
+function buildRevision(): string {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA;
+  try {
+    return execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return '';
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    __BUILD_REVISION__: JSON.stringify(buildRevision()),
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+  },
   plugins: [
     react(),
     svgr(),

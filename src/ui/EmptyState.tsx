@@ -1,4 +1,5 @@
-import { SITE_NAME } from "../SiteConfig";
+import { BUILD_REVISION, BUILD_TIME, REPO_URL, SITE_NAME } from "../SiteConfig";
+import dayjs from "dayjs";
 import React from "react";
 import { GithubOutlined, SearchOutlined, LinkOutlined, BranchesOutlined, CopyOutlined, CodeOutlined, AimOutlined } from '@ant-design/icons';
 import { Card, Typography, Space, Tooltip, theme } from 'antd';
@@ -208,6 +209,25 @@ export const EmptyState = () => {
                     <GithubOutlined style={{ fontSize: "20px" }} />
                     在 GitHub 上 Star
                 </a>
+
+                <Typography.Text type="secondary" style={{ fontSize: 12 }} aria-label="构建信息">
+                    构建{" "}
+                    {BUILD_REVISION
+                        ? (
+                            <a
+                                href={`${REPO_URL}/commit/${BUILD_REVISION}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                title={BUILD_REVISION}
+                                style={{ color: token.colorTextSecondary, fontFamily: token.fontFamilyCode }}
+                            >
+                                {BUILD_REVISION.slice(0, 7)}
+                            </a>
+                        )
+                        : "未知版本"}
+                    {" · "}
+                    {dayjs(BUILD_TIME).format("YYYY-MM-DD HH:mm")}
+                </Typography.Text>
             </Space>
         </div>
     );
