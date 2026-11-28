@@ -40,4 +40,17 @@ test.describe('Version Switching', () => {
 
         await waitForDecompiledContent(page, 'class LevelRenderer');
     });
+
+    test('Opening the version list scrolls to the selected version', async ({ page }) => {
+        // A short window so the list has to scroll to show the last version
+        await page.setViewportSize({ width: 1280, height: 300 });
+        await page.goto('/');
+        await selectMinecraftVersion(page, '19w36a');
+
+        await page.locator('button:has(.anticon-down)').first().click();
+        const listbox = page.getByRole('listbox', { name: 'Minecraft 版本' });
+        await expect(listbox).toBeVisible();
+        await expect.poll(() => listbox.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+        await expect(listbox.getByRole('option', { selected: true })).toBeInViewport();
+    });
 });

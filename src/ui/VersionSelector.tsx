@@ -1,7 +1,7 @@
 import { Button, Divider, Empty, Flex, Input, Popover, Tooltip } from "antd";
 import type { ButtonProps } from "antd";
 import { DownOutlined, EyeInvisibleOutlined, EyeOutlined, SearchOutlined, StarFilled, StarOutlined } from "@ant-design/icons";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { BehaviorSubject, Observable } from "rxjs";
 import { minecraftVersions, type VersionListEntry } from "../logic/MinecraftApi";
 import { selectedMinecraftVersion, type MappingRequest } from "../logic/State";
@@ -42,6 +42,19 @@ function VersionSelector({
     const showSnapshots = useObservable(showSnapshotVersions.observable) ?? true;
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
+    const listRef = useRef<HTMLDivElement>(null);
+
+    // Bring the current version into view whenever the list opens
+    useEffect(() => {
+        if (!open) return;
+        const frame = requestAnimationFrame(() => {
+            const list = listRef.current;
+            const row = list?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]');
+            if (!list || !row) return;
+            list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [open]);
 
     const favoriteSet = useMemo(() => new Set(favoriteVersions), [favoriteVersions]);
     const filteredVersions = useMemo(() => {
@@ -101,7 +114,7 @@ function VersionSelector({
                     />
                 </Tooltip>
             </Flex>
-            <div className="version-popover-list" role="listbox" aria-label="Minecraft 版本">
+            <div ref={listRef} className="version-popover-list" role="listbox" aria-label="Minecraft 版本">
                 {filteredVersions.length > 0 ? filteredVersions.map((version, index) => {
                     const favorite = favoriteSet.has(version.id);
                     const selected = version.id === selectedVersionId;
