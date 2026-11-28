@@ -1,0 +1,8 @@
+# Only install package versions that have been published for at least 7 days.
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  - '@run-slicer/vf'
+# Dependency build scripts are not run (the old .npmrc had ignore-scripts=true); none are needed.
+allowBuilds:
+  esbuild: false
+  workerd: false

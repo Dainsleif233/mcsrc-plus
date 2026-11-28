@@ -30,7 +30,7 @@ export default defineConfig({
     ],
 
     webServer: {
-        command: process.env.CI ? 'npm run preview' : 'npm run build && npm run preview',
+        command: process.env.CI ? 'pnpm run preview' : 'pnpm run build && pnpm run preview',
         url: 'http://localhost:4173',
         reuseExistingServer: !process.env.CI,
     },

@@ -16,14 +16,15 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # pnpm also installs the Node.js version pinned in package.json (devEngines.runtime)
+      - uses: pnpm/action-setup@v4
         with:
-          node-version-file: ".nvmrc"
+          standalone: true
       - run: ./gradlew build
         working-directory: java
-      - run: npm ci
-      - run: npm run build
-      - run: npx wrangler deploy --env beta
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - run: pnpm exec wrangler deploy --env beta
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

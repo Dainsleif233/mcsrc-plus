@@ -2,7 +2,7 @@
  * Network smoke test: downloads one mapping file per mapping set from its original host, prepares it
  * with the same code path the site uses and parses it with the TeaVM-compiled Java remapper.
  *
- * Skipped by default; run with: MAPPING_SMOKE=1 npx vitest run src/logic/mappings/MappingSets.smoke.test.ts
+ * Skipped by default; run with: MAPPING_SMOKE=1 pnpm exec vitest run src/logic/mappings/MappingSets.smoke.test.ts
  * Requires `cd java && ./gradlew build` first (for java/build/generated/teavm/js/mcsrc.js).
  */
 import { describe, expect, it } from "vitest";

@@ -11,9 +11,9 @@ First you must build the java project using Gradle.
 
 Then you can run the web app:
 
-- `nvm use` (or ensure you have the correct Node version, see `.nvmrc`)
-- `npm install`
-- `npm run dev`
+- Install [pnpm](https://pnpm.io/installation); it downloads the Node.js version pinned in `package.json` (`devEngines.runtime`) by itself
+- `pnpm install`
+- `pnpm run dev`
 
 ## Mapping sets
 
