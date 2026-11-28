@@ -12,19 +12,17 @@
 | 映射 | 仅 Mojang 官方映射 | 每个版本可选：Mojmap、Yarn、Feather、Legacy Yarn、MCP、SRG 或不使用映射（见[映射](#映射)） |
 | 版本 | 有 Mojang 映射的版本，以及未混淆的版本 | Mojang 版本清单中的全部版本，最早到 Classic（Feather 覆盖 c0.0.13a_03 – 1.14.4） |
 | 差异对比 | 版本对版本 | 两侧各自选择版本和映射，可以对比同一版本在不同映射下的结果 |
-| 导出 patch | — | 在对比视图中勾选变更的类（默认为已在标签页打开的类），导出 git 格式的 unified diff，可直接 `git apply`；导出时提示传播 patch 可能违反 EULA |
-| 永久链接 | `<version>` | `<version>@<mapping>`；不带映射的旧链接仍可用，使用该版本的默认映射 |
-| JAR 加载 | 选中版本后直接下载 | 每次下载前用卡片询问，显示进度和排队中的 JAR；加载失败时显示失败的步骤和地址，并可重试 |
+| 导出 patch | — | 在对比视图中选择变更的类，导出 git 格式的 patch |
+| 永久链接 | `<version>` | `<version>@<mapping>` |
+| JAR 加载 | 选中版本后直接下载 | 下载前询问，失败可重试 |
 | Forge 名称 | — | 1.17+ 的 SRG 使用 Mojang 类名加 SRG 成员名，与 Forge 运行时一致 |
-| 语言 | 英文 | 中文界面（Ant Design、dayjs、Monaco 均已本地化），技术术语保留英文 |
-| 工具链 | npm，Cloudflare（Wrangler） | pnpm；GitHub Actions 构建并跑 e2e 测试，通过后发布到 `pages` 分支，由 ESA Pages 部署 |
-
-首页会显示站点构建时的提交和构建时间。
+| 语言 | 英文 | 中文 |
+| 工具链 | npm，Cloudflare | pnpm，ESA Pages |
 
 ### 部署要求
 
 反编译 worker 使用 `SharedArrayBuffer`，因此每个页面都必须返回 `Cross-Origin-Opener-Policy: same-origin` 和
-`Cross-Origin-Embedder-Policy: require-corp`。开发和预览服务器已经设置；ESA Pages 上通过响应头规则添加。
+`Cross-Origin-Embedder-Policy: require-corp`。
 
 ## 本地构建
 
