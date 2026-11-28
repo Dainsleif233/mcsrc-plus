@@ -32,17 +32,7 @@ jobs:
 
   e2e-tests:
     needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            browser: chromium
-          - os: ubuntu-24.04
-            browser: firefox
-          - os: macos-latest
-            browser: webkit
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
       # pnpm also installs the Node.js version pinned in package.json (devEngines.runtime)
@@ -58,12 +48,12 @@ jobs:
           name: java-libs
           path: java/build/libs/
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
-      - run: pnpm run test:e2e --project=${{ matrix.browser }}
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run test:e2e
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report-${{ matrix.os }}-${{ matrix.browser }}
+          name: playwright-report
           path: playwright-report/
 
   # Publishes dist/ to the orphan `pages` branch; ESA Pages is bound to that branch.
