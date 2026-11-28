@@ -42,7 +42,7 @@ export const EmptyState = () => {
         {
             icon: <AimOutlined style={{ fontSize: "18px", color: "#1890ff" }} />,
             title: "转到声明",
-            description: "在任意类、方法或字段上 Ctrl/Cmd + 单击，或右键选择“Go to Definition”，即可跳转到其声明位置"
+            description: "在任意类、方法或字段上 Ctrl/Cmd + 单击，或右键选择“转到定义”，即可跳转到其声明位置"
         },
         {
             icon: <CopyOutlined style={{ fontSize: "18px", color: "#faad14" }} />,

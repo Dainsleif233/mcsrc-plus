@@ -1,3 +1,5 @@
+// Must run before any monaco-editor module loads, so its built-in UI (menus, find widget, hovers) is in Chinese.
+import 'monaco-editor/nls/lang/zh-cn.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import * as monaco from 'monaco-editor';
