@@ -1,3 +1,4 @@
+import { SITE_NAME } from "../SiteConfig";
 import { combineLatest } from "rxjs";
 import { resetPermalinkAffectingSettings, supportsPermalinking } from "./Settings";
 import {
@@ -226,13 +227,13 @@ if (typeof window !== "undefined") {
             if (!file && !diffView) {
                 window.location.hash = '';
                 window.history.replaceState(window.history.state ?? {}, '', '/');
-                document.title = "mcsrc.dev";
+                document.title = SITE_NAME;
                 return;
             }
 
             const title = file
                 ? withoutClassExtension(file.split('/').pop() || file)
-                : "mcsrc.dev";
+                : SITE_NAME;
 
             if (!supported) {
                 window.location.hash = '';

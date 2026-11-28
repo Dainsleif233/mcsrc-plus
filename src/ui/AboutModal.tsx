@@ -1,3 +1,4 @@
+import { SITE_NAME } from "../SiteConfig";
 import { Checkbox, Modal } from "antd";
 import { useState } from "react";
 import { agreedEula } from "../logic/Settings";
@@ -27,7 +28,7 @@ const AboutModal = () => {
 
     return (
         <Modal
-            title="About mcsrc.dev"
+            title={`About ${SITE_NAME}`}
             closable={accepted}
             open={isModalOpen}
             onCancel={handleCancel}

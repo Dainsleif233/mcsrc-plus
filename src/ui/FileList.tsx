@@ -1,5 +1,6 @@
 // oxlint-disable typescript/no-base-to-string
 import { Tree, Dropdown, message } from 'antd';
+import { SITE_URL } from '../SiteConfig';
 import type { TreeDataNode, TreeProps, MenuProps } from 'antd';
 import { CaretDownFilled } from '@ant-design/icons';
 import { combineLatest, from, map, Observable, of, shareReplay, switchMap, startWith } from 'rxjs';
@@ -160,7 +161,7 @@ const getMenuItems = (
     const packagePath = isFile ? dottedClassNameFromClassName(classNameFromClassFilePath(path)) : withoutClassExtension(path);
     const filename = path.split('/').pop() || '';
     const linkPath = withoutClassExtension(path);
-    const link = jar && permalinkingSupported ? `https://mcsrc.dev/${vineflowerVersionToPermalinkVersion(DEFAULT_VERSION)}/${encodeVersionSegment(jar.version, jar.mapping)}/${linkPath}` : '';
+    const link = jar && permalinkingSupported ? `${SITE_URL}/${vineflowerVersionToPermalinkVersion(DEFAULT_VERSION)}/${encodeVersionSegment(jar.version, jar.mapping)}/${linkPath}` : '';
 
     const renderLabel = (title: string, value: string) => (
         <div style={{ display: 'flex', gap: '24px', justifyContent: 'space-between', alignItems: 'center', minWidth: '300px' }}>

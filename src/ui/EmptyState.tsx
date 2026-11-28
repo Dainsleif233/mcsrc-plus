@@ -1,3 +1,4 @@
+import { SITE_NAME } from "../SiteConfig";
 import React from "react";
 import { GithubOutlined, SearchOutlined, LinkOutlined, BranchesOutlined, CopyOutlined, CodeOutlined, AimOutlined } from '@ant-design/icons';
 import { Card, Typography, Space, Tooltip, theme } from 'antd';
@@ -84,7 +85,7 @@ export const EmptyState = () => {
                     textAlign: "center",
                     fontWeight: "500",
                 }}>
-                    mcsrc.dev is a browser-based tool for viewing decompiled Minecraft Java Edition source code
+                    {SITE_NAME} is a browser-based tool for viewing decompiled Minecraft Java Edition source code
                 </Paragraph>
 
                 <Paragraph style={{

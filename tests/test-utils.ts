@@ -25,7 +25,7 @@ export async function selectMinecraftVersion(page: Page, version: string, select
 }
 
 export async function waitForBlockingModalToClose(page: Page) {
-    const aboutModal = page.locator('.ant-modal-wrap').filter({ hasText: 'About mcsrc.dev' });
+    const aboutModal = page.locator('.ant-modal-wrap').filter({ hasText: 'About mcsrc.jsumc.fun' });
     await expect(aboutModal).toBeHidden();
 }
 
@@ -138,7 +138,7 @@ async function setupNetworkMocking(page: Page) {
 
 export async function setupTest(page: Page) {
     await setupNetworkMocking(page);
-    await page.addLocatorHandler(page.getByText('About mcsrc.dev'), async () => {
+    await page.addLocatorHandler(page.getByText('About mcsrc.jsumc.fun'), async () => {
         const eulaCheckbox = page.getByRole('checkbox', { name: /I agree to the Minecraft/ });
 
         if (await eulaCheckbox.isVisible()) {
