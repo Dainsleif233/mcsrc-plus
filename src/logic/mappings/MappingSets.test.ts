@@ -21,6 +21,11 @@ describe("MappingSets", () => {
         expect(toOrnitheVersionId("1.0")).toBe("1.0.0");
         expect(toOrnitheVersionId("b1.7.3")).toBe("b1.7.3");
         expect(toOrnitheVersionId("1.12.2")).toBe("1.12.2");
+        expect(toOrnitheVersionId("b1.3b")).toBe("b1.3");
+        expect(toOrnitheVersionId("a1.2.2a")).toBe("a1.2.2-1624");
+        expect(toOrnitheVersionId("a1.2.2b")).toBe("a1.2.2");
+        expect(toOrnitheVersionId("a1.2.1")).toBe("a1.2.1_01");
+        expect(toOrnitheVersionId("c0.30_01c")).toBe("c0.30-c-renew");
     });
 
     it("keeps the highest build per game version", () => {

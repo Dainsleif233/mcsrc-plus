@@ -103,10 +103,20 @@ export function toOrnitheVersionId(mojangId: string): string {
     const preRelease = mojangId.match(/^(.+) Pre-Release (\d+)$/);
     if (preRelease) return `${preRelease[1]}-pre${preRelease[2]}`;
     if (mojangId === "1.0") return "1.0.0";
-    // TODO: b1.3b, a1.2.2a, a1.2.2b, a1.2.1 and c0.30_01c have no direct Ornithe id
-    //  (Ornithe names them by jar hash / Omniarchive ids); they are reported as unavailable.
-    return mojangId;
+    return ORNITHE_ALIASES[mojangId] ?? mojangId;
 }
+
+/**
+ * Mojang ids that Ornithe names differently (Omniarchive ids). Matched by identical client jar SHA1
+ * against https://ornithemc.net/mc-versions/version_manifest.json.
+ */
+const ORNITHE_ALIASES: Record<string, string> = {
+    "b1.3b": "b1.3",              // e19cfb3a2043f185c44237ef05eac80e8ad2d8e7
+    "a1.2.2a": "a1.2.2-1624",     // 7d9d85eaca9627d3a40e6d122182f2d22d39dbf9
+    "a1.2.2b": "a1.2.2",          // 1c28c8431392641045b59e98a81877d7c94ff0ca
+    "a1.2.1": "a1.2.1_01",        // e4226f9ba622634e3101681bc641eec7ee9e72fd
+    "c0.30_01c": "c0.30-c-renew", // 54622801f5ef1bcc1549a842c5b04cb5d5583005
+};
 
 /** "1.16.5" -> "1.16", "1.7.10-pre4" -> "1.7"; null for snapshots like "18w49a". */
 export function minorLine(mcVersion: string): string | null {
