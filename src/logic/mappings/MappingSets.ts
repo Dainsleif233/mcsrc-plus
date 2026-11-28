@@ -30,7 +30,7 @@ export interface MappingLoadContext {
     side: JarSide;
     /** Fetch a URL as a blob. Defaults to a fetch that is cached in the Cache API when available. */
     fetchBlob?: (url: string) => Promise<Blob>;
-    /** The Mojang mappings download for this version and side, from the version manifest (mojmap only). */
+    /** The Mojang mappings download for this version and side, from the version manifest (mojmap, and SRG class names on 1.17+). */
     mojangMappings?: () => Promise<MojangMappingsDownload | undefined>;
 }
 
@@ -570,6 +570,29 @@ const legacyYarnSet = tinyMetaSet({
     },
 });
 
+/** Reads obfuscated -> named class names from a Mojang (ProGuard) mappings file, in internal (slash) form. */
+export function parseProguardClassNames(text: string): Map<string, string> {
+    const classes = new Map<string, string>();
+    for (const line of text.split("\n")) {
+        const match = line.match(/^(\S+) -> (\S+):\s*$/);
+        if (match) classes.set(match[2].replaceAll(".", "/"), match[1].replaceAll(".", "/"));
+    }
+    return classes;
+}
+
+const TSRG2_SRG_CLASS_LINE = /^(\S+) net\/minecraft\/src\/C_\d+_[^ \t\r\n]*(?=[ \t\r]|$)/gm;
+
+/**
+ * MCPConfig 1.17+ only gives classes numeric ids (net/minecraft/src/C_1234_). Forge's runtime names
+ * use the Mojang class names with SRG member names, so do the same where Mojang mappings exist.
+ */
+export function applyMojangClassNames(tsrgText: string, classes: Map<string, string>): string {
+    return tsrgText.replace(TSRG2_SRG_CLASS_LINE, (line, obf: string) => {
+        const named = classes.get(obf);
+        return named ? `${obf} ${named}` : line;
+    });
+}
+
 async function findSrgSource(version: MappingVersion): Promise<SrgSource | undefined> {
     if (isUnobfuscatedVersion(version)) return undefined;
     return (await srgSources()).get(version.id);
@@ -578,21 +601,32 @@ async function findSrgSource(version: MappingVersion): Promise<SrgSource | undef
 const srgSet: MappingSet = {
     id: "srg",
     label: "SRG",
-    description: "Forge SRG ID（MCP / MCPConfig，Forge Development LLC），来自 maven.minecraftforge.net",
+    description: "Forge SRG ID（MCP / MCPConfig，Forge Development LLC），来自 maven.minecraftforge.net；1.17+ 的类名与 Forge 运行时一致，取自 Mojang 映射",
     isAvailable: async version => (await findSrgSource(version)) !== undefined,
     async load(version, context) {
         const source = await findSrgSource(version);
         if (!source) {
             throw new Error(`No SRG mappings for ${version.id}`);
         }
-        const file = await loadSrgFile(source, context.fetchBlob ?? defaultFetchBlob);
+        const fetchBlob = context.fetchBlob ?? defaultFetchBlob;
+        const file = await loadSrgFile(source, fetchBlob);
+        let text = file.text;
+        let identity = file.identity;
+        TSRG2_SRG_CLASS_LINE.lastIndex = 0;
+        if (TSRG2_SRG_CLASS_LINE.test(text)) {
+            const mojang = await context.mojangMappings?.();
+            if (mojang) {
+                text = applyMojangClassNames(text, parseProguardClassNames(await (await fetchBlob(mojang.url)).text()));
+                identity += `+mojang-classes-${mojang.sha1 ?? mojang.url}`;
+            }
+        }
         return {
             mappingId: "srg",
-            blob: new Blob([file.text], { type: "text/plain" }),
+            blob: new Blob([text], { type: "text/plain" }),
             format: file.format,
             sourceNamespace: "obf",
             targetNamespace: "srg",
-            identity: file.identity,
+            identity,
         };
     },
 };

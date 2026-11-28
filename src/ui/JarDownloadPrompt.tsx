@@ -1,8 +1,9 @@
 import { Button, Card, Flex, Progress, Typography } from "antd";
-import { DownloadOutlined } from "@ant-design/icons";
+import { DownloadOutlined, ReloadOutlined } from "@ant-design/icons";
 import { animationFrameScheduler, auditTime } from "rxjs";
 import {
-    approveJarDownload, minecraftLoadProgress, pendingJarDownloads, queuedMinecraftJars, type MinecraftLoadProgress,
+    approveJarDownload, failedJarDownloads, minecraftLoadProgress, pendingJarDownloads, queuedMinecraftJars, retryJarDownload,
+    type MinecraftLoadProgress,
 } from "../logic/MinecraftApi";
 import { getMappingSet, type MappingId } from "../logic/mappings/MappingSets";
 import { useObservable } from "../utils/UseObservable";
@@ -35,7 +36,8 @@ const JarDownloadPrompt = () => {
     const pending = useObservable(pendingJarDownloads) ?? [];
     const progress = useObservable(displayedLoadProgress);
     const queued = useObservable(queuedMinecraftJars) ?? [];
-    if (pending.length === 0 && !progress && queued.length === 0) return null;
+    const failed = useObservable(failedJarDownloads) ?? [];
+    if (pending.length === 0 && !progress && queued.length === 0 && failed.length === 0) return null;
 
     return (
         <Card
@@ -63,6 +65,25 @@ const JarDownloadPrompt = () => {
                         <JarName version={item.version} mapping={item.mapping} />
                         <Typography.Text type="secondary" style={statusStyle}>排队中</Typography.Text>
                     </Flex>
+                ))}
+                {failed.map(item => (
+                    <div key={`failed-${item.key}`} role="alert">
+                        <Flex align="center" justify="space-between" gap="middle">
+                            <JarName version={item.version} mapping={item.mapping} />
+                            <Button
+                                danger
+                                icon={<ReloadOutlined />}
+                                aria-label={`重试 Minecraft ${item.version}`}
+                                style={{ flexShrink: 0 }}
+                                onClick={() => retryJarDownload(item.key)}
+                            >
+                                重试
+                            </Button>
+                        </Flex>
+                        <Typography.Text type="danger" style={{ fontSize: 12, wordBreak: "break-all" }}>
+                            加载失败：{item.message}
+                        </Typography.Text>
+                    </div>
                 ))}
                 {pending.map(item => (
                     <Flex key={item.key} align="center" justify="space-between" gap="middle">

@@ -214,6 +214,51 @@ function awaitJarDownloadApproval(version: string, mapping: MappingId): Observab
     });
 }
 
+export interface FailedJarDownload extends PendingJarDownload {
+    message: string;
+}
+
+/** Jars whose download, remap or open failed, waiting for the user to press Retry. */
+export const failedJarDownloads = new BehaviorSubject<FailedJarDownload[]>([]);
+const jarRetries = new Subject<string>();
+
+export function retryJarDownload(key: string) {
+    jarRetries.next(key);
+}
+
+/** Shows the failure in the download card and emits once the user asks to try again. */
+function awaitJarRetry(version: string, mapping: MappingId, error: unknown): Observable<void> {
+    const key = jarDownloadKey(version, mapping);
+    const message = error instanceof Error ? error.message : String(error);
+    return new Observable<void>(subscriber => {
+        const entry: FailedJarDownload = { key, version, mapping, message };
+        failedJarDownloads.next([...failedJarDownloads.value.filter(item => item.key !== key), entry]);
+        const subscription = jarRetries.pipe(filter(retried => retried === key)).subscribe(() => {
+            subscriber.next();
+            subscriber.complete();
+        });
+        return () => {
+            subscription.unsubscribe();
+            failedJarDownloads.next(failedJarDownloads.value.filter(item => item !== entry));
+        };
+    });
+}
+
+/**
+ * Waits for the download to be approved, then loads the jar. A failure never ends the shared jar
+ * stream: it is shown with a Retry button, and choosing another version or mapping moves on as usual.
+ */
+function loadMinecraftJar(version: VersionListEntry, mapping: MappingId): Observable<MinecraftJar> {
+    const attempt = (): Observable<MinecraftJar> => queueMinecraftJar(version, mapping).pipe(
+        tap(() => rememberDownloadedJar(jarDownloadKey(version.id, mapping))),
+        catchError((error: unknown) => {
+            console.error(`Failed to load Minecraft ${version.id} (${mapping} mappings)`, error);
+            return awaitJarRetry(version.id, mapping, error).pipe(switchMap(attempt));
+        }),
+    );
+    return awaitJarDownloadApproval(version.id, mapping).pipe(switchMap(attempt));
+}
+
 export const REMAPPED_JAR_CACHE_VERSION = 8;
 
 export const minecraftJar = minecraftJarPipeline(selectedMinecraftVersion, selectedMapping);
@@ -262,17 +307,23 @@ export function minecraftJarPipeline(
 ): Observable<MinecraftJar> {
     return resolvedMappingPipeline(version$, mapping$).pipe(
         tap(({ version, mapping }) => console.log(`Opening Minecraft jar ${version.id} (${mapping} mappings)`)),
-        switchMap(({ version, mapping }) => awaitJarDownloadApproval(version.id, mapping).pipe(
-            switchMap(() => queueMinecraftJar(version, mapping)),
-            tap(() => rememberDownloadedJar(jarDownloadKey(version.id, mapping))),
-        )),
+        switchMap(({ version, mapping }) => loadMinecraftJar(version, mapping)),
         shareReplay({ bufferSize: 1, refCount: false })
     );
 }
 
+/** fetch(), but a network failure ("Failed to fetch") says which address could not be reached. */
+async function fetchOrDescribe(url: string): Promise<Response> {
+    try {
+        return await fetch(url);
+    } catch (error) {
+        throw new Error(`无法连接 ${url}（${error instanceof Error ? error.message : String(error)}）`, { cause: error });
+    }
+}
+
 async function getJson<T>(url: string): Promise<T> {
     console.log(`Fetching JSON from ${url}`);
-    const response = await fetch(url);
+    const response = await fetchOrDescribe(url);
 
     if (!response.ok) {
         throw new Error(`Failed to fetch JSON from ${url}: ${response.statusText}`);
@@ -347,7 +398,7 @@ async function cachedFetch(url: string, onProgress?: (percent: number) => void):
         return await cachedResponse.blob();
     }
 
-    const response = await fetch(url);
+    const response = await fetchOrDescribe(url);
     if (!response.ok) {
         throw new Error(`Failed to fetch ${url}: ${response.statusText}`);
     }

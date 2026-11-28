@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-    applyMcpNames, filterMcpConfigVersions, hasMojangMappings, latestBuildsByGameVersion, minorLine, parseCsv,
+    applyMcpNames, applyMojangClassNames, parseProguardClassNames, filterMcpConfigVersions, hasMojangMappings, latestBuildsByGameVersion, minorLine, parseCsv,
     parseMcpCsv, parseMcpSnapshotVersion, parseMcpStableVersion, parseMavenMetadataVersions, parseVersionWithMapping,
     pickMcpNames, resolveMapping, toOrnitheVersionId, getAvailableMappings, type McpNamesSource,
 } from "./MappingSets";
@@ -76,6 +76,29 @@ describe("MappingSets", () => {
             .toBe("MD: bib/z ()Lbib; net/minecraft/client/Minecraft/getMinecraft ()Lnet/minecraft/client/Minecraft;");
         expect(applyMcpNames("\ta field_226097_a_\n\tb field_226098_b_\n\tz ()V func_71410_x", names))
             .toBe("\ta m00\n\tb field_226098_b_\n\tz ()V getMinecraft");
+    });
+
+    it("gives 1.17+ SRG classes their Mojang names", () => {
+        const classes = parseProguardClassNames([
+            "# comment",
+            "net.minecraft.server.commands.TeleportCommand -> aac:",
+            "    int field -> a",
+            "net.minecraft.server.commands.TeleportCommand$LookAt -> aac$a:",
+        ].join("\n"));
+        expect(classes.get("aac$a")).toBe("net/minecraft/server/commands/TeleportCommand$LookAt");
+        expect(applyMojangClassNames([
+            "tsrg2 obf srg id",
+            "aac net/minecraft/src/C_5384_ 5384",
+            "\ta f_1_ 1",
+            "aac$a net/minecraft/src/C_5384_$C_5385_ 5385",
+            "zzz net/minecraft/src/C_9_ 9",
+        ].join("\n"), classes)).toBe([
+            "tsrg2 obf srg id",
+            "aac net/minecraft/server/commands/TeleportCommand 5384",
+            "\ta f_1_ 1",
+            "aac$a net/minecraft/server/commands/TeleportCommand$LookAt 5385",
+            "zzz net/minecraft/src/C_9_ 9",
+        ].join("\n"));
     });
 
     it("parses version mapping suffixes", () => {
