@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { editor, Range } from 'monaco-editor';
 import { isUnobfuscated, minecraftVersions } from '../logic/MinecraftApi';
-import { selectedMinecraftVersion } from '../logic/State';
+import { selectedMapping, selectedMinecraftVersion } from '../logic/State';
 import { showClassHistoryIcons } from '../logic/Settings';
 import { minecraftJarSide } from '../SiteConfig';
 import { outerClassName } from '../utils/Names';
@@ -16,6 +16,7 @@ export function ClassHistoryGutter({ codeEditor, result }: {
 }) {
     const versions = useObservable(minecraftVersions);
     const selectedVersion = useObservable(selectedMinecraftVersion);
+    const mapping = useObservable(selectedMapping);
     const showIcons = useObservable(showClassHistoryIcons.observable);
     const [chooser, setChooser] = useState<HistoryChooser | null>(null);
 
@@ -23,6 +24,8 @@ export function ClassHistoryGutter({ codeEditor, result }: {
         setChooser(null);
         if (!showIcons || !codeEditor || !result || result.language !== 'java' || !versions || minecraftJarSide !== 'client'
             || result.jarName !== selectedVersion) return;
+        // Class history compares raw jars, so it is only offered within the same mapping set: unobfuscated versions.
+        if (mapping !== 'none') return;
         const historyVersions = versions.filter(version => isUnobfuscated(version)
             && new Date(version.releaseTime) >= new Date('2025-01-01'));
         if (historyVersions.length < 2) return;
@@ -68,7 +71,7 @@ export function ClassHistoryGutter({ codeEditor, result }: {
             modelChange.dispose();
             mouse.dispose();
         };
-    }, [codeEditor, result, versions, selectedVersion, showIcons]);
+    }, [codeEditor, result, versions, selectedVersion, showIcons, mapping]);
 
     const close = useCallback(() => setChooser(null), []);
     return chooser && <ClassHistoryPopup key={`${chooser.className}:${chooser.currentVersion}`} chooser={chooser} onClose={close} />;

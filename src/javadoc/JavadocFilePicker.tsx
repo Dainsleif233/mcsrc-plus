@@ -3,7 +3,7 @@ import { Button, Dropdown, message, Tooltip, type MenuProps } from "antd";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useObservable } from "../utils/UseObservable";
-import { diffView, selectedMinecraftVersion } from "../logic/State";
+import { diffView, selectedMapping, selectedMinecraftVersion } from "../logic/State";
 import { showAnnotaterShortcut } from "../logic/Settings";
 import AnnotaterIcon from "../ui/annotater.svg?react";
 import AnnotaterSadIcon from "../ui/annotater-sad.svg?react";
@@ -87,6 +87,8 @@ const JavadocFilePicker = ({ annotaterShortcut = false, onOpen }: {
                 const project = await readAnnotaterDirectory(handle);
                 source = project.source;
                 diffView.next(false);
+                // Annotater projects (Javadoc + Unpick) are written against the default (Mojang) names
+                selectedMapping.next("default");
                 selectedMinecraftVersion.next(project.version);
             } else if (key === "open-directory") {
                 const handle = await window.showDirectoryPicker({ mode: "readwrite" });

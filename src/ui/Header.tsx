@@ -2,7 +2,8 @@ import { Button, Divider, Flex, Tooltip } from "antd";
 import { SwapOutlined } from "@ant-design/icons";
 import { SettingsModalButton } from "./settings/SettingsModal";
 import VersionSelector from "./VersionSelector";
-import { diffView } from "../logic/State";
+import MappingSelector from "./MappingSelector";
+import { diffView, selectedMapping, selectedMinecraftVersion } from "../logic/State";
 import { activeJavadocFile } from "../javadoc/JavadocState";
 import { useObservable } from "../utils/UseObservable";
 import { showAnnotaterShortcut } from "../logic/Settings";
@@ -17,8 +18,30 @@ const Header = () => {
                     <HeaderBody />
                 </div>
             </Flex>
+            <MappingRow />
             <Divider size="small" />
         </div>
+    );
+};
+
+/** The mapping set for the selected version, picked after the version. */
+const MappingRow = () => {
+    const javadocMode = useObservable(activeJavadocFile) !== null;
+
+    return (
+        <Flex align="center" gap={8} style={{ padding: "6px 4px 0" }}>
+            <span style={{ flex: "none", color: "var(--ant-color-text-secondary)" }}>Mappings</span>
+            <Tooltip title={javadocMode ? "Mapping selection is unavailable in Javadoc mode" : undefined}>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                    <MappingSelector
+                        selectedVersion={selectedMinecraftVersion}
+                        selectedMapping={selectedMapping}
+                        disabled={javadocMode}
+                        block
+                    />
+                </span>
+            </Tooltip>
+        </Flex>
     );
 };
 
@@ -31,7 +54,7 @@ const HeaderBody = () => {
             <div style={{ flex: "0 0 auto" }}>
                 <Tooltip title={javadocMode ? "Version selection is unavailable in Javadoc mode" : undefined}>
                     <span>
-                        <VersionSelector disabled={javadocMode} />
+                        <VersionSelector disabled={javadocMode} mappingToReset={selectedMapping} />
                     </span>
                 </Tooltip>
             </div>

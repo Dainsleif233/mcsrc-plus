@@ -41,4 +41,20 @@ test.describe('Mapped Minecraft versions', () => {
         await waitForDecompiledContent(page, 'enum ChatFormatting');
         await expect.poll(() => remapCount).toBe(1);
     });
+
+    test('Switches the mapping set of a version', async ({ page }) => {
+        await page.goto('/');
+        await selectMinecraftVersion(page, '19w36a');
+        await page.getByText('ChatFormatting', { exact: true }).click();
+        await waitForDecompiledContent(page, 'enum ChatFormatting');
+
+        const mappingSelect = page.getByRole('combobox', { name: 'Mapping set' }).first();
+        await expect(page.locator('.ant-select').first()).toContainText('Mojang');
+        await mappingSelect.click();
+        await page.getByRole('option', { name: 'No mappings (obfuscated)' }).click();
+
+        await expect(page).toHaveURL(/\/19w36a@none\//);
+        await expect(page.locator('.ant-select').first()).toContainText('No mappings (obfuscated)');
+        expect(await page.evaluate(() => localStorage.getItem('setting_preferred_mapping'))).toBe('none');
+    });
 });

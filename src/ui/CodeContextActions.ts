@@ -6,7 +6,8 @@ import { dottedClassNameFromClassName, dollarToDottedClassName, type ClassFilePa
 import type { ReferenceKey } from "../workers/jar-index/types";
 import { supportsPermalinking } from "../logic/Settings";
 import { firstValueFrom } from "rxjs";
-import { selectedMinecraftVersion } from "../logic/State";
+import { selectedMapping, selectedMinecraftVersion } from "../logic/State";
+import { isMappingId } from "../logic/mappings/MappingSets";
 import { symbolPermalink } from "../logic/Permalink";
 import { parseMethodDescriptor } from "../utils/JavaDescriptors";
 
@@ -100,7 +101,7 @@ export function createCopySymbolPermalinkAction(
             const symbol = token.type === 'method'
                 ? { type: 'method' as const, name: token.name, parameterTypes: parseMethodDescriptor(token.descriptor).parameterTypes }
                 : { type: 'field' as const, name: token.name };
-            const link = window.location.origin + symbolPermalink(version, token.className, symbol);
+            const link = window.location.origin + symbolPermalink(version, token.className, symbol, isMappingId(selectedMapping.value) ? selectedMapping.value : null);
             await setClipboard(link);
             messageApi.success(`Copied Link to ${memberName} to clipboard.`);
         }

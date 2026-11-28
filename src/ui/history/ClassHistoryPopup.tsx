@@ -3,7 +3,10 @@ import { createPortal } from 'react-dom';
 import { Button, Flex, Popover, Typography } from 'antd';
 import { CloseOutlined } from '@ant-design/icons';
 import type { VersionListEntry } from '../../logic/MinecraftApi';
-import { diffLeftSelectedMinecraftVersion, diffSelectionSide, diffView, selectedLines, selectedMinecraftVersion } from '../../logic/State';
+import {
+    diffLeftSelectedMapping, diffLeftSelectedMinecraftVersion, diffSelectionSide, diffView, selectedLines, selectedMapping,
+    selectedMinecraftVersion
+} from '../../logic/State';
 import { openCodeTab } from '../../logic/tabs';
 import { toClassFilePath, type ClassName } from '../../utils/Names';
 import { ClassHistoryList } from './ClassHistoryList';
@@ -33,6 +36,9 @@ export function ClassHistoryPopup({ chooser, onClose }: { chooser: HistoryChoose
 
     function compareVersion(version: string) {
         onClose();
+        // Both sides stay in the mapping set the history was computed for
+        const mapping = selectedMapping.value;
+        diffLeftSelectedMapping.next(mapping);
         diffLeftSelectedMinecraftVersion.next(chooser.currentVersion);
         selectedMinecraftVersion.next(version);
         diffSelectionSide.next(null);

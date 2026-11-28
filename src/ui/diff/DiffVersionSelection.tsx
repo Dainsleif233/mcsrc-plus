@@ -12,11 +12,13 @@ const DiffVersionSelection = () => {
 
     return (
         <Flex align="center" gap={8}>
-            <VersionSelector selectedVersion={getLeftDiff().selectedVersion} minWidth={96} />
-            <Tooltip title="Swap versions (right-click for common comparisons)">
+            <VersionSelector selectedVersion={getLeftDiff().selectedVersion} selectedMapping={getLeftDiff().selectedMapping} minWidth={96} />
+            <Tooltip title="Swap sides (right-click for common comparisons)">
                 <VersionComparisonMenu
                     versions={versions}
                     onSelect={({ left, right }) => {
+                        getLeftDiff().selectedMapping.next(null);
+                        getRightDiff().selectedMapping.next(null);
                         getLeftDiff().selectedVersion.next(left);
                         getRightDiff().selectedVersion.next(right);
                     }}
@@ -28,6 +30,10 @@ const DiffVersionSelection = () => {
                         onClick={() => {
                             const left = getLeftDiff().selectedVersion.getValue();
                             const right = getRightDiff().selectedVersion.getValue();
+                            const leftMapping = getLeftDiff().selectedMapping.getValue();
+                            const rightMapping = getRightDiff().selectedMapping.getValue();
+                            getLeftDiff().selectedMapping.next(rightMapping);
+                            getRightDiff().selectedMapping.next(leftMapping);
                             getLeftDiff().selectedVersion.next(right);
                             getRightDiff().selectedVersion.next(left);
 
@@ -36,7 +42,7 @@ const DiffVersionSelection = () => {
                     />
                 </VersionComparisonMenu>
             </Tooltip>
-            <VersionSelector selectedVersion={getRightDiff().selectedVersion} minWidth={96} />
+            <VersionSelector selectedVersion={getRightDiff().selectedVersion} selectedMapping={getRightDiff().selectedMapping} minWidth={96} />
         </Flex>
     );
 };

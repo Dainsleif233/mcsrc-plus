@@ -3,7 +3,7 @@ import { Button, Splitter, Tooltip } from "antd";
 import { lazy, Suspense, type PropsWithChildren } from "react";
 import { BehaviorSubject, distinctUntilChanged } from "rxjs";
 import { activeJavadocFile } from "../javadoc/JavadocState";
-import { mobileDrawerOpen } from "../logic/State";
+import { mobileDrawerOpen, selectedMapping } from "../logic/State";
 import { useObservable } from "../utils/UseObservable";
 
 const UnpickEditor = lazy(() => import("./UnpickEditor"));
@@ -15,7 +15,10 @@ activeJavadocFile.pipe(distinctUntilChanged()).subscribe(() => unpickEditorOpen.
 export function UnpickEditorButton() {
     const source = useObservable(activeJavadocFile);
     const open = useObservable(unpickEditorOpen);
+    const mapping = useObservable(selectedMapping);
     if (source?.kind !== "directory" || !source.unpickDirectory) return null;
+    // Unpick definitions are written against Mojang names (or unobfuscated jars)
+    if (mapping !== "mojmap" && mapping !== "none") return null;
 
     const disabled = !source.runtimeLibraries;
     let title = open ? "Hide Unpick editor" : "Show Unpick editor";

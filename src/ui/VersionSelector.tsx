@@ -4,7 +4,8 @@ import { DownOutlined, EyeInvisibleOutlined, EyeOutlined, SearchOutlined, StarFi
 import { Fragment, useMemo, useState } from "react";
 import type { BehaviorSubject, Observable } from "rxjs";
 import { minecraftVersions, type VersionListEntry } from "../logic/MinecraftApi";
-import { selectedMinecraftVersion } from "../logic/State";
+import { selectedMinecraftVersion, type MappingRequest } from "../logic/State";
+import MappingSelector from "./MappingSelector";
 import { useObservable } from "../utils/UseObservable";
 import { favoriteMinecraftVersions, showSnapshotVersions } from "../logic/Settings";
 
@@ -12,6 +13,10 @@ const EMPTY_FAVORITE_VERSIONS: string[] = [];
 
 interface VersionSelectorProps {
     selectedVersion?: BehaviorSubject<string | null>;
+    /** When set, a mapping set dropdown is shown below the version button. */
+    selectedMapping?: BehaviorSubject<MappingRequest>;
+    /** The mapping request reset to the preferred mapping when a new version is picked (defaults to selectedMapping). */
+    mappingToReset?: BehaviorSubject<MappingRequest>;
     versions?: Observable<VersionListEntry[]>;
     placeholder?: string;
     ariaLabel?: string;
@@ -22,6 +27,8 @@ interface VersionSelectorProps {
 
 function VersionSelector({
     selectedVersion = selectedMinecraftVersion,
+    selectedMapping,
+    mappingToReset = selectedMapping,
     versions: versionsSource = minecraftVersions,
     placeholder,
     ariaLabel,
@@ -64,6 +71,10 @@ function VersionSelector({
 
     const selectVersion = (version: string) => {
         console.log(`Selected Minecraft version: ${version}`);
+        if (mappingToReset && version !== selectedVersion.value) {
+            // Use the preferred mapping set for the new version (or its default when unavailable)
+            mappingToReset.next(null);
+        }
         selectedVersion.next(version);
         setOpen(false);
     };
@@ -133,7 +144,7 @@ function VersionSelector({
         </Flex>
     );
 
-    return (
+    const versionButton = (
         <Popover
             align={{ offset: [12, 0] }}
             arrow={false}
@@ -145,11 +156,30 @@ function VersionSelector({
                 if (!disabled) setOpen(nextOpen);
             }}
         >
-            <Button disabled={disabled} aria-label={ariaLabel} size={size} style={{ minWidth, justifyContent: "space-between" }}>
+            <Button disabled={disabled} aria-label={ariaLabel} size={size} style={selectedMapping ? { width: "100%", justifyContent: "space-between" } : { minWidth, justifyContent: "space-between" }}>
                 <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{selectedVersionId ?? placeholder}</span>
                 <DownOutlined />
             </Button>
         </Popover>
+    );
+
+    if (!selectedMapping) {
+        return versionButton;
+    }
+
+    return (
+        // Equal-width columns that don't move when the selected labels load
+        <Flex vertical gap={4} style={{ flex: "1 1 0", minWidth: 0 }}>
+            {versionButton}
+            <MappingSelector
+                selectedVersion={selectedVersion}
+                selectedMapping={selectedMapping}
+                versions={versionsSource}
+                size={size}
+                disabled={disabled}
+                block
+            />
+        </Flex>
     );
 }
 
