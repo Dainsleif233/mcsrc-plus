@@ -1,6 +1,10 @@
 name: Build
 on: [push, pull_request]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-26.04
@@ -61,3 +65,36 @@ jobs:
         with:
           name: playwright-report-${{ matrix.os }}-${{ matrix.browser }}
           path: playwright-report/
+
+  # Publishes dist/ to the orphan `pages` branch; ESA Pages is bound to that branch.
+  deploy-pages:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: site/
+      - name: Push to pages branch
+        working-directory: site
+        run: |
+          cat > esa.jsonc <<'JSON'
+          {
+            "name": "mcsrc-plus",
+            "installCommand": "",
+            "buildCommand": "",
+            "assets": {
+              "directory": "./",
+              "notFoundStrategy": "singlePageApplication"
+            }
+          }
+          JSON
+          git init -q -b pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pages

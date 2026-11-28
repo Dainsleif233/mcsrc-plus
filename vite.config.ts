@@ -44,8 +44,14 @@ export default defineConfig({
       'Cross-Origin-Embedder-Policy': 'require-corp',
     },
   },
+  preview: {
+    headers: {
+      // Same headers the production host must send (SharedArrayBuffer needs cross-origin isolation)
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp',
+    },
+  },
   build: {
-    sourcemap: true,
     chunkSizeWarningLimit: 10000,
     rollupOptions: {
       onwarn(warning, warn) {
