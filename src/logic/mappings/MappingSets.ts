@@ -217,7 +217,7 @@ export async function gunzip(blob: Blob): Promise<Blob> {
 }
 
 export async function readZipEntry(blob: Blob, name: string): Promise<Blob> {
-    const zip = await readBlob(blob, { naive: true });
+    const zip = await readBlob(blob);
     const entry = zip.entries.find(e => e.name === name);
     if (!entry) {
         throw new Error(`Missing ${name} in archive`);
