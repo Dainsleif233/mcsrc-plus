@@ -1,6 +1,31 @@
 # [https://mcsrc.jsumc.fun/](https://mcsrc.jsumc.fun/)
 
+A fork of [FabricMC/mcsrc](https://github.com/FabricMC/mcsrc) ([mcsrc.dev](https://mcsrc.dev)), the online Minecraft
+source code viewer. Upstream decompiles versions that have Mojang mappings or ship unobfuscated; this fork aims to cover
+every Minecraft Java version and lets you choose which community mappings to read it with.
+
 Note: This project is not affiliated with Mojang or Microsoft in any way. It does NOT redistribute any Minecraft code or compiled bytecode. The minecraft jar is downloaded directly from Mojang's servers to your browser.
+
+## What differs from upstream
+
+| | Upstream mcsrc | mcsrc-plus |
+| --- | --- | --- |
+| Mappings | Mojang official mappings only | Pick per version: Mojmap, Yarn, Feather, Legacy Yarn, MCP, SRG or none (see [Mapping sets](#mapping-sets)) |
+| Versions | Versions with Mojang mappings, plus unobfuscated ones | Every version in the Mojang manifest, back to classic (Feather covers c0.0.13a_03 – 1.14.4) |
+| Diff view | Version against version | Each side picks its own version and mapping set, so the same version can be compared across mappings |
+| Permalinks | `<version>` | `<version>@<mapping>`; links without a mapping still work and use the version's default |
+| Loading JARs | Downloads the selected version straight away | A card asks before each download, shows progress and queued JARs, and offers a retry with the failing step and URL when a load fails |
+| Forge names | — | SRG for 1.17+ uses Mojang class names with SRG member names, as Forge does at runtime |
+| Language | English | Chinese UI (Ant Design, dayjs and Monaco localized); technical terms stay in English |
+| Tooling | npm, Cloudflare (Wrangler) | pnpm; GitHub Actions builds, runs the e2e tests, then publishes to the `pages` branch for ESA Pages |
+
+The home page shows the commit and build time the site was built from.
+
+### Hosting requirement
+
+The decompiler workers use `SharedArrayBuffer`, so the host must send `Cross-Origin-Opener-Policy: same-origin` and
+`Cross-Origin-Embedder-Policy: require-corp` on every page. The dev and preview servers set them already; on ESA Pages
+they come from a response header rule.
 
 ## How to build locally
 
@@ -17,7 +42,7 @@ Then you can run the web app:
 
 ## Mapping sets
 
-After picking a Minecraft version you can pick the mapping set used to deobfuscate it (in the diff view each side
+After picking a Minecraft version you pick the mapping set used to deobfuscate it (in the diff view each side
 picks its own version and mapping set). The registry lives in `src/logic/mappings/MappingSets.ts`.
 
 | Id | Mapping set | Versions | Source |
