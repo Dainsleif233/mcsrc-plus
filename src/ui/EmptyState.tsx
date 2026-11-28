@@ -181,7 +181,7 @@ export const EmptyState = () => {
                 </div>
 
                 <a
-                    href="https://github.com/FabricMC/mcsrc"
+                    href={REPO_URL}
                     target="_blank"
                     rel="noreferrer"
                     style={{
