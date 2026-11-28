@@ -22,6 +22,8 @@ export async function selectMinecraftVersion(page: Page, version: string, select
     const listbox = page.getByRole('listbox', { name: 'Minecraft versions' });
     await expect(listbox).toBeVisible();
     await listbox.getByRole('option').filter({ hasText: version }).click();
+    // Wait for the popover to finish closing, so the next selector's listbox is the only one on the page
+    await expect(listbox).toBeHidden();
 }
 
 export async function waitForBlockingModalToClose(page: Page) {
