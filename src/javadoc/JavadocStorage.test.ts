@@ -267,7 +267,7 @@ describe("JavadocStorage", () => {
         const root = new FakeDirectory("project")
             .add(new FakeFile("config.json", JSON.stringify(config)));
 
-        await expect(readAnnotaterDirectory(root.asHandle())).rejects.toThrow("config.json must contain");
+        await expect(readAnnotaterDirectory(root.asHandle())).rejects.toThrow("config.json 必须包含");
 
         expect(bridge.beginJavadocDirectory).not.toHaveBeenCalled();
     });
@@ -278,7 +278,7 @@ describe("JavadocStorage", () => {
             const root = new FakeDirectory("project")
                 .add(new FakeFile("config.json", JSON.stringify({ mappings, version: "26.1" })));
 
-            await expect(readAnnotaterDirectory(root.asHandle())).rejects.toThrow('The "mappings" path');
+            await expect(readAnnotaterDirectory(root.asHandle())).rejects.toThrow('"mappings" 路径');
 
             expect(bridge.beginJavadocDirectory).not.toHaveBeenCalled();
         },

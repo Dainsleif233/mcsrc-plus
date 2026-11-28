@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export async function waitForDecompiledContent(page: Page, expectedText: string) {
     await expect(async () => {
-        const decompiling = page.getByText('Decompiling...');
+        const decompiling = page.getByText('反编译中...');
         await expect(decompiling).toBeHidden();
     }).toPass();
 
@@ -19,7 +19,7 @@ export async function selectMinecraftVersion(page: Page, version: string, select
     const selector = page.locator('button:has(.anticon-down)').nth(selectorIndex);
     await selector.click();
 
-    const listbox = page.getByRole('listbox', { name: 'Minecraft versions' });
+    const listbox = page.getByRole('listbox', { name: 'Minecraft 版本' });
     await expect(listbox).toBeVisible();
     await listbox.getByRole('option').filter({ hasText: version }).click();
     // Wait for the popover to finish closing, so the next selector's listbox is the only one on the page
@@ -27,7 +27,7 @@ export async function selectMinecraftVersion(page: Page, version: string, select
 }
 
 export async function waitForBlockingModalToClose(page: Page) {
-    const aboutModal = page.locator('.ant-modal-wrap').filter({ hasText: 'About mcsrc.jsumc.fun' });
+    const aboutModal = page.locator('.ant-modal-wrap').filter({ hasText: '关于 mcsrc.jsumc.fun' });
     await expect(aboutModal).toBeHidden();
 }
 
@@ -140,8 +140,8 @@ async function setupNetworkMocking(page: Page) {
 
 export async function setupTest(page: Page) {
     await setupNetworkMocking(page);
-    await page.addLocatorHandler(page.getByText('About mcsrc.jsumc.fun'), async () => {
-        const eulaCheckbox = page.getByRole('checkbox', { name: /I agree to the Minecraft/ });
+    await page.addLocatorHandler(page.getByText('关于 mcsrc.jsumc.fun'), async () => {
+        const eulaCheckbox = page.getByRole('checkbox', { name: /我同意 Minecraft/ });
 
         if (await eulaCheckbox.isVisible()) {
             await eulaCheckbox.check();

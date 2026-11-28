@@ -13,11 +13,11 @@ export const InheritanceView = ({ tab }: { tab: InheritanceViewTab; }) => {
 
     const items = [{
         key: "tree",
-        label: "Tree",
+        label: "树",
         children: <InheritanceTree tab={tab} data={data} />,
     }, {
         key: "graph",
-        label: "Graph",
+        label: "图",
         children: <InheritanceGraph tab={tab} data={data} />,
     }];
 

@@ -11,7 +11,7 @@ test.describe('File List Navigation', () => {
         await page.getByText('ChatFormatting', { exact: true }).click();
         await waitForDecompiledContent(page, 'enum ChatFormatting');
 
-        const searchBox = page.getByRole('searchbox', { name: 'Search classes' });
+        const searchBox = page.getByRole('searchbox', { name: "搜索类" });
         await searchBox.fill('LevelRenderer');
 
         const searchResult = page.getByText('net/minecraft/client/renderer/LevelRenderer', { exact: true });
@@ -26,7 +26,7 @@ test.describe('File List Navigation', () => {
         await page.getByText('ChatFormatting', { exact: true }).click();
         await waitForDecompiledContent(page, 'enum ChatFormatting');
 
-        const searchBox = page.getByRole('searchbox', { name: 'Search classes' });
+        const searchBox = page.getByRole('searchbox', { name: "搜索类" });
         await searchBox.fill('Renderer');
 
         const searchList = page.locator('.ant-list');
@@ -38,7 +38,7 @@ test.describe('File List Navigation', () => {
         await page.getByText('ChatFormatting', { exact: true }).click();
         await waitForDecompiledContent(page, 'enum ChatFormatting');
 
-        const searchBox = page.getByRole('searchbox', { name: 'Search classes' });
+        const searchBox = page.getByRole('searchbox', { name: "搜索类" });
         await searchBox.fill('LevelRenderer');
 
         await page.waitForTimeout(500);

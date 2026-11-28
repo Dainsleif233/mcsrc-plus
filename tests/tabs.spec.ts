@@ -11,7 +11,7 @@ test.describe('Tabs', () => {
         await page.getByText('ChatFormatting', { exact: true }).click();
         await waitForDecompiledContent(page, 'enum ChatFormatting');
 
-        const searchBox = page.getByRole('searchbox', { name: 'Search classes' });
+        const searchBox = page.getByRole('searchbox', { name: "搜索类" });
         await searchBox.fill('Minecraft');
 
         const searchResult = page.getByText('net/minecraft/client/Minecraft', { exact: true });
@@ -34,7 +34,7 @@ test.describe('Tabs', () => {
         await page.getByText('ChatFormatting', { exact: true }).click();
         await waitForDecompiledContent(page, 'enum ChatFormatting');
 
-        const searchBox = page.getByRole('searchbox', { name: 'Search classes' });
+        const searchBox = page.getByRole('searchbox', { name: "搜索类" });
         await searchBox.fill('Minecraft');
 
         const searchResult = page.getByText('net/minecraft/client/Minecraft', { exact: true });
@@ -58,7 +58,7 @@ test.describe('Tabs', () => {
         await page.getByText('ChatFormatting', { exact: true }).click();
         await waitForDecompiledContent(page, 'enum ChatFormatting');
 
-        const searchBox = page.getByRole('searchbox', { name: 'Search classes' });
+        const searchBox = page.getByRole('searchbox', { name: "搜索类" });
 
         await searchBox.fill('Minecraft');
         await page.getByText('net/minecraft/client/Minecraft', { exact: true }).click();
@@ -77,7 +77,7 @@ test.describe('Tabs', () => {
         await page.waitForTimeout(50);
         await minecraftTab.click({ button: 'right' });
 
-        const closeOthersOption = page.getByText('Close Other Tabs');
+        const closeOthersOption = page.getByText('关闭其他标签页');
         await page.waitForTimeout(50);
         await closeOthersOption.click();
 

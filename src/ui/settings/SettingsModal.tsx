@@ -14,9 +14,9 @@ export const settingsModalOpen = new BehaviorSubject<boolean>(false);
 
 export const SettingsModalButton = () => {
     return (
-        <Tooltip title="Settings">
+        <Tooltip title="设置">
             <Button
-                aria-label="Settings"
+                aria-label="设置"
                 icon={<SettingOutlined />}
                 type="default"
                 onClick={() => settingsModalOpen.next(true)}
@@ -31,16 +31,16 @@ const SettingsModal = () => {
     const [activeSection, setActiveSection] = useState("appearance");
     const { token } = antTheme.useToken();
     const sections = [
-        { key: 'appearance', label: 'Appearance', icon: <AppstoreOutlined aria-hidden="true" />, content: <AppearanceSettings /> },
-        { key: 'code', label: 'Code', icon: <CodeOutlined aria-hidden="true" />, content: <CodeSettings /> },
-        { key: 'performance', label: 'Performance', icon: <ThunderboltOutlined aria-hidden="true" />, content: <PerformanceSettings /> },
+        { key: 'appearance', label: '外观', icon: <AppstoreOutlined aria-hidden="true" />, content: <AppearanceSettings /> },
+        { key: 'code', label: '代码', icon: <CodeOutlined aria-hidden="true" />, content: <CodeSettings /> },
+        { key: 'performance', label: '性能', icon: <ThunderboltOutlined aria-hidden="true" />, content: <PerformanceSettings /> },
         {
             key: 'keybinds',
-            label: 'Keybinds',
+            label: '快捷键',
             icon: <KeyOutlined aria-hidden="true" />,
             content: <KeybindsSettings />,
         },
-        { key: 'tools', label: 'Tools', icon: <ToolOutlined aria-hidden="true" />, content: <ToolsSettings onClose={() => settingsModalOpen.next(false)} /> },
+        { key: 'tools', label: '工具', icon: <ToolOutlined aria-hidden="true" />, content: <ToolsSettings onClose={() => settingsModalOpen.next(false)} /> },
     ];
 
     useEffect(() => {
@@ -51,7 +51,7 @@ const SettingsModal = () => {
 
     return (
         <Modal
-            title="Settings"
+            title="设置"
             width={isSmall ? '100%' : 740}
             style={isSmall ? { top: 0, margin: 0, maxWidth: '100%', paddingBottom: 0 } : undefined}
             destroyOnHidden
@@ -72,11 +72,11 @@ const SettingsModal = () => {
             <Flex vertical={isSmall} style={{ height: '100%' }}>
                 <Flex vertical style={{ width: isSmall ? '100%' : 192, flexShrink: 0, background: token.colorFillAlter }}>
                     <Typography.Title level={5} style={{ margin: 0, padding: '20px 24px' }}>
-                        Settings
+                        设置
                     </Typography.Title>
                     <div style={{ overflowX: 'auto' }}>
                         <Menu
-                            aria-label="Settings categories"
+                            aria-label="设置分类"
                             mode={isSmall ? 'horizontal' : 'inline'}
                             disabledOverflow={isSmall}
                             selectedKeys={[activeSection]}

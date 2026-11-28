@@ -13,7 +13,7 @@ const DiffVersionSelection = () => {
     return (
         <Flex align="center" gap={8}>
             <VersionSelector selectedVersion={getLeftDiff().selectedVersion} selectedMapping={getLeftDiff().selectedMapping} minWidth={96} />
-            <Tooltip title="Swap sides (right-click for common comparisons)">
+            <Tooltip title="交换两侧（右键可选择常用对比）">
                 <VersionComparisonMenu
                     versions={versions}
                     onSelect={({ left, right }) => {
@@ -24,7 +24,7 @@ const DiffVersionSelection = () => {
                     }}
                 >
                     <Button
-                        aria-label="Swap versions"
+                        aria-label="交换版本"
                         icon={<SwapOutlined />}
                         size="small"
                         onClick={() => {

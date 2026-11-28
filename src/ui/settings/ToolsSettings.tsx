@@ -12,9 +12,9 @@ const ToolsSettings = ({ onClose }: { onClose: () => void }) => {
     return (
         <Flex vertical gap="large">
             <Flex vertical align="flex-start" gap="middle">
-                <Typography.Text strong>Launcher metadata</Typography.Text>
+                <Typography.Text strong>启动器元数据</Typography.Text>
                 <Typography.Text type="secondary">
-                    Inspect version manifests, libraries, launch arguments, and Java runtime downloads.
+                    查看版本清单、库、启动参数和 Java 运行时下载。
                 </Typography.Text>
                 <Button
                     icon={<FileTextOutlined />}
@@ -23,40 +23,40 @@ const ToolsSettings = ({ onClose }: { onClose: () => void }) => {
                         openLauncherMeta();
                     }}
                 >
-                    Open metadata explorer
+                    打开元数据浏览器
                 </Button>
             </Flex>
             <Divider style={{ marginBlock: 0 }} />
             <Flex vertical gap="middle">
                 <Space>
                     <Typography.Text strong>JavaDoc</Typography.Text>
-                    {javadocFile && <Tag>Active</Tag>}
+                    {javadocFile && <Tag>已启用</Tag>}
                 </Space>
                 <Typography.Text type="secondary">
-                    Open or create Tiny v2 or Enigma mappings, or load an Annotater project to view and edit documentation.
+                    打开或新建 Tiny v2 或 Enigma 映射，或加载 Annotater 项目，以查看和编辑文档。
                 </Typography.Text>
                 <Flex wrap gap="small">
                     <JavadocFilePicker onOpen={onClose} />
                     {javadocFile && <Button icon={<CloseOutlined />} onClick={deactivateJavadocFile}>
-                        Exit Javadoc mode
+                        退出 Javadoc 模式
                     </Button>}
                 </Flex>
             </Flex>
             <Divider style={{ marginBlock: 0 }} />
             <Flex vertical align="flex-start" gap="middle">
                 <Space>
-                    <Typography.Text strong>Decompile entire JAR</Typography.Text>
-                    <Tag color="orange">Experimental</Tag>
+                    <Typography.Text strong>反编译整个 JAR</Typography.Text>
+                    <Tag color="orange">实验性</Tag>
                 </Space>
                 <Typography.Text type="secondary">
-                    Decompile every class in the selected JAR and cache the results for later browsing.
+                    反编译所选 JAR 中的所有类，并缓存结果以便之后浏览。
                 </Typography.Text>
                 <Button
                     data-testid="jar-decompiler"
                     icon={<JavaOutlined />}
                     onClick={() => modalOpen.next(true)}
                 >
-                    Configure decompilation…
+                    配置反编译…
                 </Button>
             </Flex>
         </Flex>

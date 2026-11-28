@@ -56,10 +56,10 @@ export function ClassHistoryPopup({ chooser, onClose }: { chooser: HistoryChoose
         onOpenChange={open => {
             if (!open) onClose();
         }}
-        content={<Flex vertical gap={4} style={{ width: 'min(360px, calc(100vw - 48px))' }} role="dialog" aria-label="Class history">
+        content={<Flex vertical gap={4} style={{ width: 'min(360px, calc(100vw - 48px))' }} role="dialog" aria-label="类历史">
             <Flex align="center" justify="space-between">
-                <Typography.Text strong>Class history</Typography.Text>
-                <Button size="small" type="text" icon={<CloseOutlined />} onClick={onClose} aria-label="Close class history" />
+                <Typography.Text strong>类历史</Typography.Text>
+                <Button size="small" type="text" icon={<CloseOutlined />} onClick={onClose} aria-label="关闭类历史" />
             </Flex>
             <ClassHistoryList versions={chooser.versions} className={chooser.className}
                 currentVersion={chooser.currentVersion} onSelect={compareVersion} active={ready} disabled={javadocMode} />

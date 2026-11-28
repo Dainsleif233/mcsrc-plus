@@ -384,7 +384,7 @@ const Code = () => {
             indicator={<LoadingOutlined spin />}
             size={"large"}
             spinning={!!decompiling}
-            description="Decompiling..."
+            description="反编译中..."
             styles={{
                 root: {
                     height: '100%',

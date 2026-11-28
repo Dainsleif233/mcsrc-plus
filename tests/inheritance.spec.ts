@@ -15,17 +15,17 @@ test.describe('Inheritance', () => {
         await editor.click({ button: 'right', position: { x: 100, y: 100 } });
         await page.waitForTimeout(500);
 
-        const inheritanceOption = page.getByText('View Inheritance Hierarchy');
+        const inheritanceOption = page.getByText('查看继承层级');
         await inheritanceOption.click();
 
-        const treeTab = page.getByRole('tab', { name: 'Tree' });
+        const treeTab = page.getByRole('tab', { name: '树' });
         await expect(treeTab).toBeVisible();
         await expect(treeTab).toHaveAttribute('aria-selected', 'true');
 
         const treeView = page.locator('.ant-tabs .ant-tree');
         await expect(treeView).toBeVisible();
 
-        const graphTab = page.getByRole('tab', { name: 'Graph' });
+        const graphTab = page.getByRole('tab', { name: '图' });
         await graphTab.click();
         await expect(graphTab).toHaveAttribute('aria-selected', 'true');
 

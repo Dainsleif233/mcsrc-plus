@@ -33,7 +33,7 @@ export function useUnpickMethodWarnings(monaco: typeof import("monaco-editor") |
                 endLineNumber: lineNumber,
                 endColumn: target.endColumn,
                 severity: monaco.MarkerSeverity.Warning,
-                message: `This method overrides ${parentOwner}.${parent.name}. Consider targeting a base declaration.`,
+                message: `此方法重写了 ${parentOwner}.${parent.name}。建议以基础声明为目标。`,
                 source: "Unpick",
             };
             return { marker, parents };
@@ -52,7 +52,7 @@ export function useUnpickMethodWarnings(monaco: typeof import("monaco-editor") |
                         if (!name || !descriptor || index.methodParents(className, name, descriptor).length > 0) continue;
                         const owner = dottedClassNameFromClassName(className);
                         actions.push({
-                            title: `Target base method ${owner}.${name}`,
+                            title: `以基础方法 ${owner}.${name} 为目标`,
                             kind: "quickfix",
                             diagnostics: [warning.marker],
                             edit: { edits: [{

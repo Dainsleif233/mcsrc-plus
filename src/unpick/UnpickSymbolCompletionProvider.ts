@@ -47,7 +47,7 @@ async function completeSymbols(model: editor.ITextModel, { lineNumber, column }:
         const suffix = after.match(/^[\w$]*[ \t]*/)?.[0] ?? "";
         const spacing = suffix.match(/[ \t]+$/)?.[0] ?? " ";
         const command = /^(?:#|$)/.test(after.slice(suffix.length))
-            ? { id: "editor.action.triggerSuggest", title: "Suggest Unpick groups" }
+            ? { id: "editor.action.triggerSuggest", title: "建议 Unpick 分组" }
             : undefined;
         const { parameterTypes } = parseMethodDescriptor(method.descriptor);
         return {

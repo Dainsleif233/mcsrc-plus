@@ -47,18 +47,18 @@ export const DiffNavigationButtons = () => {
 
     return (
         <>
-            <Tooltip title="Previous diff">
+            <Tooltip title="上一处差异">
                 <Button
                     icon={<UpOutlined />}
-                    aria-label="Previous diff"
+                    aria-label="上一处差异"
                     disabled={loading || changedFiles.length === 0}
                     onClick={() => jumpDiff(-1)}
                 />
             </Tooltip>
-            <Tooltip title="Next diff">
+            <Tooltip title="下一处差异">
                 <Button
                     icon={<DownOutlined />}
-                    aria-label="Next diff"
+                    aria-label="下一处差异"
                     disabled={loading || changedFiles.length === 0}
                     onClick={() => jumpDiff(1)}
                 />
@@ -80,11 +80,11 @@ export const DiffViewModeButtons = () => {
 
     return (
         <>
-            <Tooltip title={isUnifiedDiff ? "Switch to side-by-side diff" : "Switch to unified diff"}>
+            <Tooltip title={isUnifiedDiff ? "切换到并排差异视图" : "切换到统一差异视图"}>
                 <Button
                     icon={isUnifiedDiff ? <SplitCellsOutlined /> : <AlignLeftOutlined />}
                     onClick={() => unifiedDiff.value = !unifiedDiff.value}
-                    aria-label={isUnifiedDiff ? "Switch to side-by-side diff" : "Switch to unified diff"}
+                    aria-label={isUnifiedDiff ? "切换到并排差异视图" : "切换到统一差异视图"}
                     aria-pressed={isUnifiedDiff}
                 />
             </Tooltip>
@@ -93,7 +93,7 @@ export const DiffViewModeButtons = () => {
                     type={isBytecode ? "primary" : "default"}
                     icon={isBytecode ? <FileTextOutlined /> : <CodeOutlined />}
                     onClick={() => bytecode.value = !bytecode.value}
-                    aria-label={isBytecode ? "Show decompiled code" : "Show bytecode"}
+                    aria-label={isBytecode ? "显示反编译代码" : "显示字节码"}
                     aria-pressed={isBytecode}
                     style={hasNoLineChanges ? noLineChangesBytecodeStyle : undefined}
                 />
@@ -107,12 +107,12 @@ export const DiffSortButton = () => {
 
     return (
         <span style={{ flexShrink: 0 }}>
-            <Tooltip title={isSort ? "Sort by file name" : "Sort by change"}>
+            <Tooltip title={isSort ? "按文件名排序" : "按变更排序"}>
                 <Button
                     type={isSort ? "primary" : "default"}
                     icon={<SortAscendingOutlined />}
                     onClick={() => sortDiff.value = !sortDiff.value}
-                    aria-label={isSort ? "Sort by file name" : "Sort by change"}
+                    aria-label={isSort ? "按文件名排序" : "按变更排序"}
                     aria-pressed={isSort}
                 />
             </Tooltip>
@@ -129,9 +129,9 @@ const noLineChangesBytecodeStyle: CSSProperties = {
 function getBytecodeTooltip(isBytecode: boolean, hasNoLineChanges: boolean) {
     if (hasNoLineChanges) {
         return isBytecode
-            ? "Show decompiled code. This file changed only in bytecode."
-            : "Show bytecode. This file changed only in bytecode.";
+            ? "显示反编译代码。此文件仅字节码有变化。"
+            : "显示字节码。此文件仅字节码有变化。";
     }
 
-    return isBytecode ? "Show decompiled code" : "Show bytecode";
+    return isBytecode ? "显示反编译代码" : "显示字节码";
 }

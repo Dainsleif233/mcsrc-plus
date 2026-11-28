@@ -97,11 +97,11 @@ const StructureView = ({ onNavigate }: StructureViewProps) => {
     };
 
     if (!decompileResult || decompileResult.language !== "java") {
-        return <Empty description="Structure view unavailable" image={Empty.PRESENTED_IMAGE_SIMPLE} />;
+        return <Empty description="结构视图不可用" image={Empty.PRESENTED_IMAGE_SIMPLE} />;
     }
 
     if (treeData.length === 0) {
-        return <Empty description="No methods found" image={Empty.PRESENTED_IMAGE_SIMPLE} />;
+        return <Empty description="未找到方法" image={Empty.PRESENTED_IMAGE_SIMPLE} />;
     }
 
     return (

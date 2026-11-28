@@ -34,29 +34,29 @@ const CodeSettings = () => {
         <Flex vertical gap="large">
             <Flex vertical gap="middle">
                 <Radio.Group
-                    aria-label="Decompiler output"
+                    aria-label="反编译输出"
                     value={sourceDisplay}
                     onChange={event => changeSourceDisplay(event.target.value as SourceDisplay)}
                 >
                     <Flex vertical gap="middle">
                         <Radio styles={{ icon: { alignSelf: 'flex-start', marginTop: 4 } }} value="standard">
                             <Flex vertical gap={4}>
-                                <Space>Standard source<Tag>Default</Tag></Space>
-                                <Typography.Text type="secondary">Decompile to Java source with stable permalinks.</Typography.Text>
+                                <Space>标准源代码<Tag>默认</Tag></Space>
+                                <Typography.Text type="secondary">反编译为 Java 源代码，支持稳定的永久链接。</Typography.Text>
                             </Flex>
                         </Radio>
                         <Radio styles={{ icon: { alignSelf: 'flex-start', marginTop: 4 } }} value="lambdas">
                             <Flex vertical gap={4}>
-                                <span>Source with lambda names</span>
-                                <Typography.Text type="secondary">Include generated lambda names as inline comments. Permalinks are unavailable.</Typography.Text>
+                                <span>带 lambda 名称的源代码</span>
+                                <Typography.Text type="secondary">以行内注释形式包含生成的 lambda 名称。不支持永久链接。</Typography.Text>
                             </Flex>
                         </Radio>
                         <Radio styles={{ icon: { alignSelf: 'flex-start', marginTop: 4 } }} value="bytecode" disabled={javadocMode}>
                             <Flex vertical gap={4}>
-                                <span>Bytecode</span>
+                                <span>字节码</span>
                                 <Typography.Text type="secondary">
-                                    Show JVM instructions instead of Java source. Permalinks are unavailable.
-                                    {javadocMode && ' Unavailable in Javadoc mode.'}
+                                    显示 JVM 指令而非 Java 源代码。不支持永久链接。
+                                    {javadocMode && 'Javadoc 模式下不可用。'}
                                 </Typography.Text>
                             </Flex>
                         </Radio>
@@ -65,9 +65,9 @@ const CodeSettings = () => {
             </Flex>
             <Divider style={{ marginBlock: 0 }} />
             <Flex vertical gap="middle">
-                {javadocMode && <SettingSwitch setting={renderJavadoc} title="Render Javadoc" description="Display formatted documentation comments instead of raw Markdown." />}
-                <SettingSwitch setting={showInheritanceIcons} title="Inheritance icons" description="Add clickable markers beside declarations to navigate to parent types and overriding methods." />
-                <SettingSwitch setting={showClassHistoryIcons} title="Class history icons" description="Add a clickable marker beside a class declaration to browse its history across Minecraft versions." />
+                {javadocMode && <SettingSwitch setting={renderJavadoc} title="渲染 Javadoc" description="显示格式化后的文档注释，而非原始 Markdown。" />}
+                <SettingSwitch setting={showInheritanceIcons} title="继承图标" description="在声明旁添加可点击的标记，用于跳转到父类型和重写方法。" />
+                <SettingSwitch setting={showClassHistoryIcons} title="类历史图标" description="在类声明旁添加可点击的标记，用于浏览该类在各 Minecraft 版本中的历史。" />
             </Flex>
         </Flex>
     );

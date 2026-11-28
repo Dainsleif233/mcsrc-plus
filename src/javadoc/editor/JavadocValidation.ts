@@ -37,24 +37,24 @@ function validateParameters(tags: JavadocBlockTag[], declaration: JavadocDeclara
 
         const name = tag.parameter;
         if (!name) {
-            diagnostics.push(diagnostic(tag, 'warning', 'missing-parameter-name', 'Specify a parameter name after @param.'));
+            diagnostics.push(diagnostic(tag, 'warning', 'missing-parameter-name', '请在 @param 后指定参数名。'));
             continue;
         }
         const index = expected.indexOf(name);
         if (index < 0) {
-            diagnostics.push(diagnostic(tag, 'error', 'unknown-parameter', `Unknown parameter '${name}'.`, true));
+            diagnostics.push(diagnostic(tag, 'error', 'unknown-parameter', `未知参数“${name}”。`, true));
         }
         if (seen.has(name)) {
-            diagnostics.push(diagnostic(tag, 'error', 'duplicate-parameter', `Parameter '${name}' is already documented.`, true));
+            diagnostics.push(diagnostic(tag, 'error', 'duplicate-parameter', `参数“${name}”已有文档。`, true));
         } else if (index >= 0) {
             if (index < highestIndex) {
-                diagnostics.push(diagnostic(tag, 'warning', 'parameter-order', 'Document type parameters first, then value parameters in declaration order.', true));
+                diagnostics.push(diagnostic(tag, 'warning', 'parameter-order', '请先为类型参数编写文档，再按声明顺序为值参数编写文档。', true));
             }
             highestIndex = Math.max(highestIndex, index);
         }
         seen.add(name);
         if (!tag.description.trim()) {
-            diagnostics.push(diagnostic(tag, 'warning', 'missing-description', `Add a description for parameter '${name}'.`, true));
+            diagnostics.push(diagnostic(tag, 'warning', 'missing-description', `请为参数“${name}”添加描述。`, true));
         }
     }
     return diagnostics;
@@ -69,7 +69,7 @@ function validateTagOrder(tags: JavadocBlockTag[]): JavadocDiagnostic[] {
         if (rank < 0) continue;
 
         if (rank < highestRank) {
-            diagnostics.push(diagnostic(tag, 'warning', 'tag-order', `Place @${tag.name} before @${precedingTag}.`));
+            diagnostics.push(diagnostic(tag, 'warning', 'tag-order', `请将 @${tag.name} 放在 @${precedingTag} 之前。`));
         } else {
             highestRank = rank;
             precedingTag = tag.name;

@@ -21,7 +21,7 @@ saveRequests.pipe(concatMap(save => save())).subscribe();
 export async function flushJavadocDrafts() {
     await Promise.all(Array.from(drafts.value.values(), draft => draft.flush()));
     if (drafts.value.size > 0) {
-        throw new Error("Save the current Javadoc changes before opening another mapping source.");
+        throw new Error("打开其他映射源之前，请先保存当前的 Javadoc 更改。");
     }
 }
 

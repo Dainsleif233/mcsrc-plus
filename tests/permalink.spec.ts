@@ -18,7 +18,7 @@ test.describe('Permalinks and Line Highlighting', () => {
         const highlightedLines = editor.locator('.highlighted-line');
         await expect(highlightedLines.first()).toBeVisible();
 
-        await expect(page.getByText('Note: Using legacy decompiler (Vineflower 1.11.2)')).toBeVisible();
+        await expect(page.getByText('注意：正在使用旧版反编译器（Vineflower 1.11.2）')).toBeVisible();
         expect(consoleLogs.some(log => log.includes('Loading VineFlower 1.11.2'))).toBe(true);
     });
 
@@ -171,7 +171,7 @@ test.describe('Permalinks and Line Highlighting', () => {
         await expect(leftVersionSelect).toContainText('26.1-mock-1');
         await expect(rightVersionSelect).toContainText('26.1-mock-2');
 
-        const decompilingMessage = page.getByText('Decompiling...');
+        const decompilingMessage = page.getByText('反编译中...');
         await expect(decompilingMessage).toBeHidden();
 
         await expect(diffEditor).toContainText('net.minecraft.client.renderer');
@@ -194,7 +194,7 @@ test.describe('Permalinks and Line Highlighting', () => {
         await expect(leftVersionSelect).toContainText('26.1-mock-1');
         await expect(rightVersionSelect).toContainText('26.1-mock-2');
 
-        const decompilingMessage = page.getByText('Decompiling...');
+        const decompilingMessage = page.getByText('反编译中...');
         await expect(decompilingMessage).toBeHidden();
 
         await expect(diffEditor).toContainText('net.minecraft.client.renderer');

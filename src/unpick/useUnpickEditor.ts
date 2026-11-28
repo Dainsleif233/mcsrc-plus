@@ -218,7 +218,7 @@ export function useUnpickEditor(source: JavadocDirectorySource, directory: FileS
     const createFile = () => run(async () => {
         const name = newName?.trim().replace(/\.unpick$/, "");
         if (!name || name === "." || name === ".." || /[/\\:]/.test(name)) {
-            throw new Error("Enter a file name without a directory path.");
+            throw new Error("请输入不含目录路径的文件名。");
         }
         const path = `${name}.unpick`;
         const content = "unpick v4\n";

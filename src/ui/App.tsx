@@ -1,4 +1,5 @@
 import { Button, ConfigProvider, Drawer, Flex, Splitter, theme } from 'antd';
+import zhCN from 'antd/locale/zh_CN';
 import Code from "./Code.tsx";
 import SideBar from './SideBar.tsx';
 import { useEffect, useState } from 'react';
@@ -27,6 +28,7 @@ const App = () => {
 
     return (
         <ConfigProvider
+            locale={zhCN}
             theme={{
                 algorithm: darkMode ? theme.darkAlgorithm : theme.defaultAlgorithm,
                 components: {

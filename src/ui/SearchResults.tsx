@@ -33,7 +33,7 @@ function getSearchResultToken(item: SearchResult): SearchResultToken {
 
 async function setClipboard(text: string) {
     await navigator.clipboard.writeText(text);
-    message.success("Copied to clipboard.");
+    message.success("已复制到剪贴板。");
 }
 
 function getMenuItems(token: SearchResultToken): MenuProps["items"] {
@@ -44,18 +44,18 @@ function getMenuItems(token: SearchResultToken): MenuProps["items"] {
     return [
         {
             key: "find-all-references",
-            label: "Find All References",
+            label: "查找所有引用",
             onClick: () => referencesQuery.next(referenceKey as ReferenceKey)
         },
         {
             key: "view-inheritance",
-            label: "View Inheritance Hierarchy",
+            label: "查看继承层级",
             onClick: () => openInheritanceViewTab(`hierarchy::${token.className}`)
         },
         { type: "divider" },
         {
             key: "copy-aw",
-            label: "Copy Class Tweaker / Access Widener",
+            label: "复制 Class Tweaker / Access Widener",
             onClick: () => {
                 switch (token.type) {
                     case "class":
@@ -72,7 +72,7 @@ function getMenuItems(token: SearchResultToken): MenuProps["items"] {
         },
         {
             key: "copy-at",
-            label: "Copy Access Transformer",
+            label: "复制 Access Transformer",
             onClick: () => {
                 switch (token.type) {
                     case "class":
@@ -89,7 +89,7 @@ function getMenuItems(token: SearchResultToken): MenuProps["items"] {
         },
         {
             key: "copy-mixin",
-            label: "Copy Mixin Target",
+            label: "复制 Mixin 目标",
             onClick: () => {
                 switch (token.type) {
                     case "class":

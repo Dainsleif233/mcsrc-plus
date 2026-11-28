@@ -34,29 +34,29 @@ const JavadocFilePicker = ({ annotaterShortcut = false, onOpen }: {
 
     const handleUnsupported = () => {
         setUnsupportedAttempt(attempt => attempt + 1);
-        messageApi.error("This browser does not support direct filesystem access.");
+        messageApi.error("此浏览器不支持直接访问文件系统。");
     };
 
     const items: MenuProps["items"] = [
         {
             key: "open",
-            label: "Open mapping file…",
+            label: "打开映射文件…",
             icon: <FolderOpenOutlined />,
         },
         {
             key: "open-directory",
-            label: "Open Enigma directory…",
+            label: "打开 Enigma 目录…",
             icon: <FolderOpenOutlined />,
         },
         { type: "divider" },
         {
             key: "tiny2",
-            label: "Create Tiny v2…",
+            label: "新建 Tiny v2…",
             icon: <FileAddOutlined />,
         },
         {
             key: "enigma",
-            label: "Create Enigma…",
+            label: "新建 Enigma…",
             icon: <FileAddOutlined />,
         },
     ];
@@ -104,16 +104,16 @@ const JavadocFilePicker = ({ annotaterShortcut = false, onOpen }: {
             if (key === "annotater") {
                 showAnnotaterShortcut.value = true;
             }
-            messageApi.success("Javadoc mappings opened.");
+            messageApi.success("已打开 Javadoc 映射。");
             if (key === "annotater" && source.kind === "directory" && !source.runtimeLibraries) {
-                messageApi.warning("Unpick is disabled because runtime JARs are unavailable. Run ./gradlew prepareMcSrc and reopen the project.");
+                messageApi.warning("运行时 JAR 不可用，Unpick 已禁用。请运行 ./gradlew prepareMcSrc 后重新打开项目。");
             }
             onOpen?.();
         } catch (error) {
             if (!(error instanceof DOMException && error.name === "AbortError")) {
                 console.error("Unable to open Javadoc mappings:", error);
                 const detail = error instanceof Error ? ` ${error.message}` : "";
-                messageApi.error(`Unable to open Javadoc mappings.${detail}`);
+                messageApi.error(`无法打开 Javadoc 映射。${detail}`);
             }
         } finally {
             setLoading(false);
@@ -128,7 +128,7 @@ const JavadocFilePicker = ({ annotaterShortcut = false, onOpen }: {
             deactivateJavadocFile();
         } catch (error) {
             console.error("Unable to exit Javadoc mode:", error);
-            messageApi.error("Unable to save Javadoc changes. Resolve the save error before exiting Javadoc mode.");
+            messageApi.error("无法保存 Javadoc 更改。请先解决保存错误，再退出 Javadoc 模式。");
         } finally {
             setLoading(false);
         }
@@ -141,10 +141,10 @@ const JavadocFilePicker = ({ annotaterShortcut = false, onOpen }: {
             <>
                 {contextHolder}
                 <Tooltip title={selectedFile
-                    ? "When adding Javadocs to classes, version comparison and selection cannot be used. Click here to exit Javadoc editor mode."
-                    : "Open Annotater directory…"}>
+                    ? "为类添加 Javadoc 时，无法使用版本对比和版本选择。点击此处退出 Javadoc 编辑模式。"
+                    : "打开 Annotater 目录…"}>
                     <Button
-                        aria-label={selectedFile ? "Annotatering: exit Javadoc editing mode" : "Open Annotater directory"}
+                        aria-label={selectedFile ? "注释中：退出 Javadoc 编辑模式" : "打开 Annotater 目录"}
                         aria-pressed={selectedFile !== null}
                         type={selectedFile ? "primary" : "default"}
                         disabled={loading}
@@ -154,7 +154,7 @@ const JavadocFilePicker = ({ annotaterShortcut = false, onOpen }: {
                         onMouseLeave={() => setHovered(false)}
                         onClick={() => selectedFile ? stopAnnotating() : openMappings("annotater")}
                     >
-                        {selectedFile ? "Annotatering" : null}
+                        {selectedFile ? "注释中" : null}
                     </Button>
                 </Tooltip>
             </>
@@ -176,7 +176,7 @@ const JavadocFilePicker = ({ annotaterShortcut = false, onOpen }: {
                     if (!pickerSupported) handleUnsupported();
                 }}
             >
-                {selectedFile?.handle.name ?? "Javadoc mappings"}
+                {selectedFile?.handle.name ?? "Javadoc 映射"}
                 <DownOutlined />
             </Button>
         </Dropdown>
@@ -186,13 +186,13 @@ const JavadocFilePicker = ({ annotaterShortcut = false, onOpen }: {
         <>
             {contextHolder}
             {pickerSupported ? button : (
-                <Tooltip title="This browser does not support direct filesystem access.">
+                <Tooltip title="此浏览器不支持直接访问文件系统。">
                     <span>{button}</span>
                 </Tooltip>
             )}
             <Tooltip title={directoryPickerSupported
-                ? 'Open a directory containing config.json with "mappings" and "version" keys.'
-                : "This browser does not support direct filesystem access."}>
+                ? '打开包含 config.json（含 "mappings" 和 "version" 键）的目录。'
+                : "此浏览器不支持直接访问文件系统。"}>
                 <span>
                     <Button
                         data-testid="annotater-directory"
@@ -201,7 +201,7 @@ const JavadocFilePicker = ({ annotaterShortcut = false, onOpen }: {
                         icon={<AnnotaterIcon width="18" height="18" aria-hidden="true" />}
                         onClick={() => openMappings("annotater")}
                     >
-                        Open Annotater directory…
+                        打开 Annotater 目录…
                     </Button>
                 </span>
             </Tooltip>
@@ -252,7 +252,7 @@ const JavadocFilePicker = ({ annotaterShortcut = false, onOpen }: {
 };
 
 const mappingFilePickerType: FilePickerAcceptType = {
-    description: "Javadoc mappings",
+    description: "Javadoc 映射",
     accept: {
         "text/plain": [".tiny", ".mapping"],
     },
@@ -266,7 +266,7 @@ function createPickerOptions(format: JavadocFormat): SaveFilePickerOptions {
         excludeAcceptAllOption: true,
         suggestedName: tiny ? "javadocs.tiny" : "javadocs.mapping",
         types: [{
-            description: tiny ? "Tiny v2 mappings" : "Enigma mappings",
+            description: tiny ? "Tiny v2 映射" : "Enigma 映射",
             accept: { "text/plain": [extension] },
         }],
     };

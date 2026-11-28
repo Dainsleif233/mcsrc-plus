@@ -80,7 +80,7 @@ function versionMetadata(side: "left" | "right") {
                 version = versions.data[0];
             }
             if (!version) {
-                return of<LoadState<Manifest | null>>({ status: "error", error: `Version not found: ${versionId}` });
+                return of<LoadState<Manifest | null>>({ status: "error", error: `未找到版本：${versionId}` });
             }
             return fetchLauncherVersionManifest(version).pipe(loadingState());
         }),

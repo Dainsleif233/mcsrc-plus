@@ -30,8 +30,8 @@ const MappingRow = () => {
 
     return (
         <Flex align="center" gap={8} style={{ padding: "6px 4px 0" }}>
-            <span style={{ flex: "none", color: "var(--ant-color-text-secondary)" }}>Mappings</span>
-            <Tooltip title={javadocMode ? "Mapping selection is unavailable in Javadoc mode" : undefined}>
+            <span style={{ flex: "none", color: "var(--ant-color-text-secondary)" }}>映射</span>
+            <Tooltip title={javadocMode ? "Javadoc 模式下无法选择映射" : undefined}>
                 <span style={{ flex: 1, minWidth: 0 }}>
                     <MappingSelector
                         selectedVersion={selectedMinecraftVersion}
@@ -52,19 +52,19 @@ const HeaderBody = () => {
     return (
         <Flex justify="center" align="center" gap={6} style={{ width: "max-content", minWidth: "100%" }}>
             <div style={{ flex: "0 0 auto" }}>
-                <Tooltip title={javadocMode ? "Version selection is unavailable in Javadoc mode" : undefined}>
+                <Tooltip title={javadocMode ? "Javadoc 模式下无法选择版本" : undefined}>
                     <span>
                         <VersionSelector disabled={javadocMode} mappingToReset={selectedMapping} />
                     </span>
                 </Tooltip>
             </div>
             {!javadocMode && (
-                <Tooltip title="Compare versions">
+                <Tooltip title="对比版本">
                     <Button
                         icon={<SwapOutlined />}
                         onClick={() => diffView.next(true)}
                     >
-                        Compare
+                        对比
                     </Button>
                 </Tooltip>
             )}

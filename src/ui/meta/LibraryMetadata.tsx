@@ -63,7 +63,7 @@ export function LibraryDetails({ value }: { value: Json | undefined }) {
                 const classifier = String(entry.name).split(":").slice(3).join(":");
                 return (
                     <Flex vertical gap="small" key={index}>
-                        <Typography.Text strong>{classifier || "Main"}</Typography.Text>
+                        <Typography.Text strong>{classifier || "主构件"}</Typography.Text>
                         <JsonBlock value={entry} />
                     </Flex>
                 );

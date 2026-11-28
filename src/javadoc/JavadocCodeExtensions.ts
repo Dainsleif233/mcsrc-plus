@@ -105,7 +105,7 @@ export function applyJavadocCodeExtensions(monaco: monaco, editor: editor.IStand
                     },
                     command: {
                         id: EDIT_JAVADOC_COMMAND_ID,
-                        title: "Edit Javadoc",
+                        title: "编辑 Javadoc",
                         arguments: [token]
                     }
                 });
@@ -121,7 +121,7 @@ export function applyJavadocCodeExtensions(monaco: monaco, editor: editor.IStand
 
     const editJavadocCommand = monaco.editor.addEditorAction({
         id: EDIT_JAVADOC_COMMAND_ID,
-        label: 'Edit Javadoc',
+        label: '编辑 Javadoc',
         run: function (editor, ...args) {
             const token = args[0] as Token;
             activeJavadocToken.next(token);

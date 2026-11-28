@@ -56,14 +56,14 @@ function MappingSelector({
     }));
 
     return (
-        <Tooltip title={current ? getMappingSet(current).description : "Mapping set"} placement="bottom">
+        <Tooltip title={current ? getMappingSet(current).description : "映射集"} placement="bottom">
             <Select<MappingId>
-                aria-label="Mapping set"
+                aria-label="映射集"
                 size={size}
                 disabled={disabled}
                 loading={loading}
                 value={current}
-                placeholder="Mappings"
+                placeholder="映射"
                 options={options}
                 popupMatchSelectWidth={false}
                 style={block ? { width: "100%" } : { minWidth }}

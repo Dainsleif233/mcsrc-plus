@@ -26,7 +26,7 @@ test.describe('Version Switching', () => {
         await page.getByText('ChatFormatting', { exact: true }).click();
         await waitForDecompiledContent(page, 'enum ChatFormatting');
 
-        const searchBox = page.getByRole('searchbox', { name: 'Search classes' });
+        const searchBox = page.getByRole('searchbox', { name: "搜索类" });
         await searchBox.fill('LevelRenderer');
 
         const searchResult = page.getByText('net/minecraft/client/renderer/LevelRenderer', { exact: true });

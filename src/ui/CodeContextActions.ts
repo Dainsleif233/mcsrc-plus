@@ -45,17 +45,17 @@ export function createCopyPermalinkAction(
 ) {
     return {
         id: 'copy_permalink',
-        label: 'Copy Permalink',
+        label: '复制永久链接',
         contextMenuGroupId: '9_cutcopypaste',
         run: async function (editor: editor.ICodeEditor, ...args: any[]): Promise<void> {
             const position = editor.getPosition();
             if (!position) {
-                messageApi.error("Failed to get cursor position.");
+                messageApi.error("无法获取光标位置。");
                 return;
             }
 
             if (!await firstValueFrom(supportsPermalinking)) {
-                messageApi.error("Permalinks are not supported in this environment.");
+                messageApi.error("当前环境不支持永久链接。");
                 return;
             }
 
@@ -63,7 +63,7 @@ export function createCopyPermalinkAction(
 
             await setClipboard(urlWithoutHash + "#L" + position.lineNumber);
 
-            messageApi.success("Copied Permalink to clipboard.");
+            messageApi.success("已复制永久链接到剪贴板。");
         }
     };
 }
@@ -74,27 +74,27 @@ export function createCopySymbolPermalinkAction(
     messageApi: { error: (msg: string) => void; success: (msg: string) => void; },
     type: 'method' | 'field'
 ) {
-    const memberName = type === 'method' ? 'Method' : 'Field';
+    const memberName = type === 'method' ? '方法' : '字段';
     return {
         id: `copy_${type}_permalink`,
-        label: `Copy Link to ${memberName}`,
+        label: `复制${memberName}链接`,
         contextMenuGroupId: '9_cutcopypaste',
         precondition: type === 'method' ? IS_METHOD_CONTEXT_KEY_NAME : IS_FIELD_CONTEXT_KEY_NAME,
         run: async function (editor: editor.ICodeEditor): Promise<void> {
             if (!await firstValueFrom(supportsPermalinking)) {
-                messageApi.error("Permalinks are not supported in this environment.");
+                messageApi.error("当前环境不支持永久链接。");
                 return;
             }
 
             const token = findTokenAtPosition(editor, decompileResultRef.current, classListRef.current);
             if (!token || token.type !== type) {
-                messageApi.error(`Place the cursor on a ${type}.`);
+                messageApi.error(`请将光标放在${memberName}上。`);
                 return;
             }
 
             const version = selectedMinecraftVersion.value;
             if (!version) {
-                messageApi.error("Select a Minecraft version before copying a symbol link.");
+                messageApi.error("复制符号链接前请先选择 Minecraft 版本。");
                 return;
             }
 
@@ -103,7 +103,7 @@ export function createCopySymbolPermalinkAction(
                 : { type: 'field' as const, name: token.name };
             const link = window.location.origin + symbolPermalink(version, token.className, symbol, isMappingId(selectedMapping.value) ? selectedMapping.value : null);
             await setClipboard(link);
-            messageApi.success(`Copied Link to ${memberName} to clipboard.`);
+            messageApi.success(`已复制${memberName}链接到剪贴板。`);
         }
     };
 }
@@ -115,13 +115,13 @@ export function createCopyAwAction(
 ) {
     return {
         id: 'copy_aw',
-        label: 'Copy Class Tweaker / Access Widener',
+        label: '复制 Class Tweaker / Access Widener',
         contextMenuGroupId: '9_cutcopypaste',
         precondition: IS_DEFINITION_CONTEXT_KEY_NAME,
         run: async function (editor: editor.ICodeEditor, ...args: any[]): Promise<void> {
             const token = findTokenAtPosition(editor, decompileResultRef.current, classListRef.current);
             if (!token) {
-                messageApi.error("Failed to find token for Class Tweaker entry.");
+                messageApi.error("未找到用于 Class Tweaker 条目的符号。");
                 return;
             }
 
@@ -136,11 +136,11 @@ export function createCopyAwAction(
                     await setClipboard(`accessible method ${token.className} ${token.name} ${token.descriptor}`);
                     break;
                 default:
-                    messageApi.error("Token is not a class, field, or method.");
+                    messageApi.error("该符号不是类、字段或方法。");
                     return;
             }
 
-            messageApi.success("Copied Class Tweaker entry to clipboard.");
+            messageApi.success("已复制 Class Tweaker 条目到剪贴板。");
         }
     };
 }
@@ -152,13 +152,13 @@ export function createCopyAtAction(
 ) {
     return {
         id: 'copy_at',
-        label: 'Copy Access Transformer',
+        label: '复制 Access Transformer',
         contextMenuGroupId: '9_cutcopypaste',
         precondition: IS_DEFINITION_CONTEXT_KEY_NAME,
         run: async function (editor: editor.ICodeEditor, ...args: any[]): Promise<void> {
             const token = findTokenAtPosition(editor, decompileResultRef.current, classListRef.current);
             if (!token) {
-                messageApi.error("Failed to find token for Access Transformer entry.");
+                messageApi.error("未找到用于 Access Transformer 条目的符号。");
                 return;
             }
 
@@ -173,11 +173,11 @@ export function createCopyAtAction(
                     await setClipboard(`public ${dottedClassNameFromClassName(token.className)} ${token.name}${token.descriptor}`);
                     break;
                 default:
-                    messageApi.error("Token is not a class, field, or method.");
+                    messageApi.error("该符号不是类、字段或方法。");
                     return;
             }
 
-            messageApi.success("Copied Access Transformer entry to clipboard.");
+            messageApi.success("已复制 Access Transformer 条目到剪贴板。");
         }
     };
 }
@@ -189,13 +189,13 @@ export function createCopyMixinAction(
 ) {
     return {
         id: 'copy_mixin',
-        label: 'Copy Mixin Target',
+        label: '复制 Mixin 目标',
         contextMenuGroupId: '9_cutcopypaste',
         precondition: IS_DEFINITION_CONTEXT_KEY_NAME,
         run: async function (editor: editor.ICodeEditor, ...args: any[]): Promise<void> {
             const token = findTokenAtPosition(editor, decompileResultRef.current, classListRef.current);
             if (!token) {
-                messageApi.error("Failed to find token for Mixin target.");
+                messageApi.error("未找到用于 Mixin 目标的符号。");
                 return;
             }
 
@@ -210,11 +210,11 @@ export function createCopyMixinAction(
                     await setClipboard(`L${token.className};${token.name}${token.descriptor}`);
                     break;
                 default:
-                    messageApi.error("Token is not a class, field, or method.");
+                    messageApi.error("该符号不是类、字段或方法。");
                     return;
             }
 
-            messageApi.success("Copied Mixin target to clipboard.");
+            messageApi.success("已复制 Mixin 目标到剪贴板。");
         }
     };
 }
@@ -226,13 +226,13 @@ export function createCopyQualifiedNameAction(
 ) {
     return {
         id: 'copy_qualified_name',
-        label: 'Copy Qualified Name',
+        label: '复制全限定名',
         contextMenuGroupId: '9_cutcopypaste',
         precondition: IS_DEFINITION_CONTEXT_KEY_NAME,
         run: async function (editor: editor.ICodeEditor, ...args: any[]): Promise<void> {
             const token = findTokenAtPosition(editor, decompileResultRef.current, classListRef.current);
             if (!token) {
-                messageApi.error("Failed to find token for Qualified Name.");
+                messageApi.error("未找到用于全限定名的符号。");
                 return;
             }
 
@@ -247,11 +247,11 @@ export function createCopyQualifiedNameAction(
                     await setClipboard(`${dollarToDottedClassName(dottedClassNameFromClassName(token.className))}.${token.name}`);
                     break;
                 default:
-                    messageApi.error("Token is not a class, field, or method.");
+                    messageApi.error("该符号不是类、字段或方法。");
                     return;
             }
 
-            messageApi.success("Copied Qualified Name to clipboard.");
+            messageApi.success("已复制全限定名到剪贴板。");
         }
     };
 }
@@ -264,14 +264,14 @@ export function createFindAllReferencesAction(
 ) {
     return {
         id: 'find_all_references',
-        label: 'Find All References',
+        label: '查找所有引用',
         contextMenuGroupId: 'navigation',
         contextMenuOrder: 1,
         precondition: IS_DEFINITION_CONTEXT_KEY_NAME,
         run: async function (editor: editor.ICodeEditor, ...args: any[]): Promise<void> {
             const token = findTokenAtPosition(editor, decompileResultRef.current, classListRef.current);
             if (!token) {
-                messageApi.error("Failed to find token for references.");
+                messageApi.error("未找到用于查找引用的符号。");
                 return;
             }
 
@@ -286,7 +286,7 @@ export function createFindAllReferencesAction(
                     referenceQueryNext(`${token.className}:${token.name}:${token.descriptor}`);
                     break;
                 default:
-                    messageApi.error("Token is not a class, field, or method.");
+                    messageApi.error("该符号不是类、字段或方法。");
                     return;
             }
         }
@@ -301,12 +301,12 @@ export function createViewInheritanceAction(
 ) {
     return {
         id: 'view_inheritance',
-        label: 'View Inheritance Hierarchy',
+        label: '查看继承层级',
         contextMenuGroupId: 'navigation',
         contextMenuOrder: 2,
         run: async function (editor: editor.ICodeEditor, ...args: any[]): Promise<void> {
             if (!decompileResultRef.current) {
-                messageApi.error("No decompile result available for inheritance view.");
+                messageApi.error("没有可用于继承视图的反编译结果。");
                 return;
             }
 

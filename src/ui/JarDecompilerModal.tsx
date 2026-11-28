@@ -37,7 +37,7 @@ export const JarDecompilerModal = () => {
             const elapsed = (performance.now() - start) / 1000;
             modalApi.info({
                 bodyProps: { "data-testid": "jar-decompiler-result" },
-                content: `Decompiled ${total} new classes in ${elapsed.toFixed(3)} s.`,
+                content: `已在 ${elapsed.toFixed(3)} 秒内反编译 ${total} 个新类。`,
                 closable: true,
                 keyboard: true,
                 mask: { closable: true },
@@ -50,12 +50,12 @@ export const JarDecompilerModal = () => {
 
     const clearCache = () => {
         if (!jar) return;
-        void deleteCache().then(c => messageApi.open({ type: "success", content: `Deleted ${c} classes from cache.` }));
+        void deleteCache().then(c => messageApi.open({ type: "success", content: `已从缓存中删除 ${c} 个类。` }));
     };
 
     return (
         <Modal
-            title="Decompile Entire JAR"
+            title="反编译整个 JAR"
             open={isModalOpen}
             onCancel={() => modalOpen.next(false)}
             onOk={onOk}
@@ -65,17 +65,17 @@ export const JarDecompilerModal = () => {
             {modalCtx}
             <Alert
                 type="warning"
-                title="Decompiling the entire JAR will use large amount of resources and may crash the browser."
-                description="If the browser crashed, simply reopen the page and you can continue decompiling the rest of the classes by opening this menu again."
+                title="反编译整个 JAR 会占用大量资源，可能导致浏览器崩溃。"
+                description="如果浏览器崩溃，只需重新打开页面，再次打开此菜单即可继续反编译剩余的类。"
             />
             <br />
             <Form layout="horizontal" labelCol={{ span: 9 }} wrapperCol={{ span: 8 }}>
-                <BooleanOption setting={preferWasmDecompiler} title="Prefer WASM Decompiler" tooltip="WASM decompiler might be faster than JavaScript." />
-                <NumberOption setting={decompilerThreads} title="Worker Threads" min={1} max={MAX_THREADS} />
-                <NumberOption testid="jar-decompiler-splits" setting={decompilerSplits} title="Worker Splits" min={1} />
-                <Form.Item label="Cache">
-                    <Popconfirm title="Are you sure? This will also delete cache for all versions." onConfirm={clearCache}>
-                        <Button color="danger" variant="outlined">Clear</Button>
+                <BooleanOption setting={preferWasmDecompiler} title="优先使用 WASM 反编译器" tooltip="WASM 反编译器可能比 JavaScript 更快。" />
+                <NumberOption setting={decompilerThreads} title="工作线程数" min={1} max={MAX_THREADS} />
+                <NumberOption testid="jar-decompiler-splits" setting={decompilerSplits} title="任务分片数" min={1} />
+                <Form.Item label="缓存">
+                    <Popconfirm title="确定吗？这也会删除所有版本的缓存。" onConfirm={clearCache}>
+                        <Button color="danger" variant="outlined">清除</Button>
                     </Popconfirm>
                 </Form.Item>
             </Form>
@@ -94,7 +94,7 @@ export const JarDecompilerProgressModal = () => {
 
     return (
         <Modal
-            title="Decompiling JAR..."
+            title="正在反编译 JAR..."
             open={text ? true : false}
             closable={false}
             keyboard={false}
@@ -104,7 +104,7 @@ export const JarDecompilerProgressModal = () => {
                 if (task) task.stop();
                 taskSubject.next(undefined);
             }}
-            okText={task ? "Stop" : "Stopping..."}
+            okText={task ? "停止" : "正在停止..."}
             footer={(_, { OkBtn }) => (
                 <OkBtn />
             )}

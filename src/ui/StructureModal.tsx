@@ -16,7 +16,7 @@ const StructureModal = () => {
 
     return (
         <Modal
-            title="Structure"
+            title="结构"
             open={open}
             onCancel={() => setOpen(false)}
             footer={null}

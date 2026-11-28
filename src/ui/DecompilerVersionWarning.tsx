@@ -11,7 +11,7 @@ export const DecompilerVersionWarning = () => {
     if (!isNonDefaultVersion) return null;
 
     return (
-        <Tooltip title={`This permalink was created using Vineflower ${version}. New files that are opened will use the latest supported Vineflower version (${DEFAULT_VERSION}).`}>
+        <Tooltip title={`此永久链接使用 Vineflower ${version} 创建。新打开的文件将使用最新支持的 Vineflower 版本（${DEFAULT_VERSION}）。`}>
             <div style={{
                 marginLeft: "16px",
                 padding: "3px 8px",
@@ -25,7 +25,7 @@ export const DecompilerVersionWarning = () => {
                 flexShrink: 0,
                 cursor: "help"
             }}>
-                Note: Using legacy decompiler (Vineflower {version})
+                注意：正在使用旧版反编译器（Vineflower {version}）
             </div>
         </Tooltip>
     );

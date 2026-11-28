@@ -4,23 +4,23 @@ import { waitForDecompiledContent, setupTest } from './test-utils';
 test.describe('Copy Actions in Code Context Actions', () => {
     const testOptions = [
         {
-            name: 'Copy Access Transformer',
-            successMessage: 'Copied Access Transformer',
+            name: '复制 Access Transformer',
+            successMessage: '已复制 Access Transformer',
             copyText: 'public net.minecraft.ChatFormatting',
         },
         {
-            name: 'Copy Class Tweaker / Access Widener',
-            successMessage: 'Copied Class Tweaker',
+            name: '复制 Class Tweaker / Access Widener',
+            successMessage: '已复制 Class Tweaker',
             copyText: 'accessible class net/minecraft/ChatFormatting',
         },
         {
-            name: 'Copy Mixin Target',
-            successMessage: 'Copied Mixin Target',
+            name: '复制 Mixin 目标',
+            successMessage: '已复制 Mixin 目标',
             copyText: 'net/minecraft/ChatFormatting',
         },
         {
-            name: 'Copy Permalink',
-            successMessage: 'Copied Permalink',
+            name: '复制永久链接',
+            successMessage: '已复制永久链接',
             copyText: '$(server_origin)/1/26.1-mock-2/net/minecraft/ChatFormatting#L3',
         }
         // Monaco native copy is jumped due to its own copy implementation
@@ -61,9 +61,9 @@ test.describe('Copy Actions in Code Context Actions', () => {
         await page.getByRole('code').getByText('LevelRenderer').first().click({ button: 'right' });
         // Monaco enables menu mouse actions 100 ms after opening the menu.
         await page.waitForTimeout(150);
-        await page.getByRole('menuitem', { name: 'Copy Permalink' }).click();
+        await page.getByRole('menuitem', { name: '复制永久链接' }).click();
 
-        await expect(page.getByText('Copied Permalink')).toBeVisible();
+        await expect(page.getByText('已复制永久链接')).toBeVisible();
 
         const clipboardText = await page.evaluate(() => (window as any).__clipboardText);
         const expected = '$(server_origin)/2/diff/26.1-mock-1/26.1-mock-2/net/minecraft/client/renderer/LevelRenderer#L3'
@@ -77,9 +77,9 @@ test.describe('Copy Actions in Code Context Actions', () => {
 
         await page.getByRole('code').getByText('value', { exact: true }).first().click({ button: 'right' });
         await page.waitForTimeout(150);
-        await expect(page.getByRole('menuitem', { name: 'Copy Link to Field' })).toHaveCount(0);
-        await page.getByRole('menuitem', { name: 'Copy Link to Method' }).click();
-        await expect(page.getByText('Copied Link to Method')).toBeVisible();
+        await expect(page.getByRole('menuitem', { name: '复制字段链接' })).toHaveCount(0);
+        await page.getByRole('menuitem', { name: '复制方法链接' }).click();
+        await expect(page.getByText('已复制方法链接')).toBeVisible();
 
         const link = await page.evaluate(() => (window as any).__clipboardText);
         expect(link).toMatch(/\/2\/26\.1-mock-3\/net\/minecraft\/NavigationChild#value\(java.lang.String\)$/);
@@ -91,9 +91,9 @@ test.describe('Copy Actions in Code Context Actions', () => {
 
         await page.getByRole('code').getByText('EXAMPLE', { exact: true }).click({ button: 'right' });
         await page.waitForTimeout(150);
-        await expect(page.getByRole('menuitem', { name: 'Copy Link to Method' })).toHaveCount(0);
-        await page.getByRole('menuitem', { name: 'Copy Link to Field' }).click();
-        await expect(page.getByText('Copied Link to Field')).toBeVisible();
+        await expect(page.getByRole('menuitem', { name: '复制方法链接' })).toHaveCount(0);
+        await page.getByRole('menuitem', { name: '复制字段链接' }).click();
+        await expect(page.getByText('已复制字段链接')).toBeVisible();
 
         const link = await page.evaluate(() => (window as any).__clipboardText);
         expect(link).toBe(`${new URL(page.url()).origin}/2/26.1-mock-3/net/minecraft/ChatFormatting#EXAMPLE`);

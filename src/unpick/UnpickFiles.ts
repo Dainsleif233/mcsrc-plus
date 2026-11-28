@@ -23,8 +23,8 @@ export async function changeUnpickFile(
     });
     const diskContent = existing ? await (await existing.getFile()).text() : undefined;
     if (diskContent !== previous) {
-        if (previous === undefined) throw new Error(`${path} already exists.`);
-        throw new Error(`${path} changed on disk.`);
+        if (previous === undefined) throw new Error(`${path} 已存在。`);
+        throw new Error(`${path} 已在磁盘上被修改。`);
     }
 
     if (content === undefined) {

@@ -39,41 +39,41 @@ const UnpickEditor = ({ source, directory }: {
     return (
         <Flex
             role="region"
-            aria-label="Unpick definitions"
+            aria-label="Unpick 定义"
             gap="small"
             style={{ height: "100%", boxSizing: "border-box", padding: 8 }}
         >
             <Flex vertical gap={4} style={{ width: sidebarOpen ? "min(220px, 45%)" : 24, flexShrink: 0, overflow: "auto" }}>
                 <Flex align="center" vertical={!sidebarOpen} gap={sidebarOpen ? 0 : 4}>
-                    <Tooltip title={sidebarOpen ? "Hide files" : "Show files"}>
+                    <Tooltip title={sidebarOpen ? "隐藏文件" : "显示文件"}>
                         <Button
                             type="text"
                             size="small"
                             icon={sidebarOpen ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
-                            aria-label="Toggle Unpick file sidebar"
+                            aria-label="切换 Unpick 文件侧边栏"
                             aria-expanded={sidebarOpen}
                             onClick={() => setSidebarOpen(open => !open)}
                         />
                     </Tooltip>
                     {sidebarOpen && <>
-                        <Typography.Text strong style={{ flex: 1 }}>Files</Typography.Text>
-                        <Tooltip title={newName === undefined ? "New file" : "Cancel new file"}>
+                        <Typography.Text strong style={{ flex: 1 }}>文件</Typography.Text>
+                        <Tooltip title={newName === undefined ? "新建文件" : "取消新建文件"}>
                             <Button
                                 type="text"
                                 size="small"
                                 icon={newName === undefined ? <PlusOutlined /> : <CloseOutlined />}
-                                aria-label={newName === undefined ? "New file" : "Cancel new file"}
+                                aria-label={newName === undefined ? "新建文件" : "取消新建文件"}
                                 disabled={busy}
                                 onClick={() => setNewName(name => name === undefined ? "" : undefined)}
                             />
                         </Tooltip>
                     </>}
-                    <Tooltip title="Refresh files" placement={sidebarOpen ? "top" : "right"}>
-                        <Button type="text" size="small" icon={<ReloadOutlined />} aria-label="Refresh files" disabled={busy} onClick={refresh} />
+                    <Tooltip title="刷新文件" placement={sidebarOpen ? "top" : "right"}>
+                        <Button type="text" size="small" icon={<ReloadOutlined />} aria-label="刷新文件" disabled={busy} onClick={refresh} />
                     </Tooltip>
                     {sidebarOpen && (
-                        <Popconfirm title={`Delete ${selected?.path}?`} okText="Delete" onConfirm={() => selected && deleteFile(selected.path)}>
-                            <Button type="text" size="small" icon={<DeleteOutlined />} aria-label="Delete file" disabled={!selected || busy} />
+                        <Popconfirm title={`删除 ${selected?.path}？`} okText="删除" onConfirm={() => selected && deleteFile(selected.path)}>
+                            <Button type="text" size="small" icon={<DeleteOutlined />} aria-label="删除文件" disabled={!selected || busy} />
                         </Popconfirm>
                     )}
                 </Flex>
@@ -81,14 +81,14 @@ const UnpickEditor = ({ source, directory }: {
                     <Space.Compact block size="small">
                         <Input
                             autoFocus
-                            aria-label="New Unpick file name"
-                            placeholder="File name (.unpick)"
+                            aria-label="新 Unpick 文件名"
+                            placeholder="文件名（.unpick）"
                             value={newName}
                             disabled={busy}
                             onChange={event => setNewName(event.target.value)}
                             onPressEnter={createFile}
                         />
-                        <Button icon={<CheckOutlined />} aria-label="Create file" disabled={busy} onClick={createFile} />
+                        <Button icon={<CheckOutlined />} aria-label="创建文件" disabled={busy} onClick={createFile} />
                     </Space.Compact>
                 )}
                 {sidebarOpen && (
@@ -96,7 +96,7 @@ const UnpickEditor = ({ source, directory }: {
                         components: { Menu: { itemSelectedColor: token.colorTextLightSolid, itemSelectedBg: token.colorPrimary } },
                     }}>
                         <Menu
-                            aria-label="Unpick files"
+                            aria-label="Unpick 文件"
                             mode="inline"
                             inlineIndent={6}
                             style={{ border: 0, overflowY: "auto" }}
@@ -111,8 +111,8 @@ const UnpickEditor = ({ source, directory }: {
                                 label: file.path,
                                 "aria-label": file.path,
                                 extra: file.unsaved && (
-                                    <Tooltip title="Unsaved changes" placement="right">
-                                        <Badge status="warning" role="status" aria-label="Unsaved changes" />
+                                    <Tooltip title="有未保存的更改" placement="right">
+                                        <Badge status="warning" role="status" aria-label="有未保存的更改" />
                                     </Tooltip>
                                 ),
                             }))}
@@ -132,7 +132,7 @@ const UnpickEditor = ({ source, directory }: {
                             onMount={editor => setModel(editor.getModel())}
                             onChange={value => saveEdit(selected.path, value ?? "")}
                             options={{
-                                ariaLabel: "Unpick definition",
+                                ariaLabel: "Unpick 定义",
                                 readOnly: busy,
                                 autoIndent: "none",
                                 minimap: { enabled: false },
@@ -142,12 +142,12 @@ const UnpickEditor = ({ source, directory }: {
                             }}
                         />
                     </div>
-                ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={busy ? "Reading definitions…" : "No Unpick files"} />}
+                ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={busy ? "正在读取定义…" : "没有 Unpick 文件"} />}
                 {error && <Alert type="error" title={error} />}
                 {saveError && (
                     <Alert type="error" title={saveError} action={
-                        <Popconfirm title="Discard unsaved Unpick edits?" onConfirm={discardDrafts}>
-                            <Button size="small" disabled={busy}>Discard draft</Button>
+                        <Popconfirm title="放弃未保存的 Unpick 编辑？" onConfirm={discardDrafts}>
+                            <Button size="small" disabled={busy}>放弃草稿</Button>
                         </Popconfirm>
                     } />
                 )}

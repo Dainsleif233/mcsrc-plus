@@ -83,12 +83,12 @@ const MobileDiffHeader = () => {
     return (
         <Flex align="center" gap={8} style={{ padding: 8 }} wrap={false}>
             <Flex flex={1} justify="flex-start">
-                <Tooltip title="Open changed files">
+                <Tooltip title="打开变更文件">
                     <Button
                         type="primary"
                         icon={<MenuFoldOutlined />}
                         onClick={openMobileDrawer}
-                        aria-label="Open changed files"
+                        aria-label="打开变更文件"
                     />
                 </Tooltip>
             </Flex>
@@ -100,9 +100,9 @@ const MobileDiffHeader = () => {
                 <Button
                     danger
                     onClick={exitDiffView}
-                    aria-label="Exit diff view"
+                    aria-label="退出对比视图"
                 >
-                    Exit
+                    退出
                 </Button>
             </Flex>
         </Flex>
@@ -119,7 +119,7 @@ const DiffSidebar = ({ closeAction = "exit" }: { closeAction?: SidebarCloseActio
             <Flex vertical gap={10} style={{ padding: 12 }}>
                 <Flex justify="space-between" align="center" gap={8}>
                     <div>
-                        <Title level={5} style={{ margin: 0 }}>Compare</Title>
+                        <Title level={5} style={{ margin: 0 }}>对比</Title>
                         <DiffSummaryLine summary={summary} />
                     </div>
                     <DiffSidebarCloseButton action={closeAction} />
@@ -141,25 +141,25 @@ const DiffSidebarCloseButton = ({ action }: { action: SidebarCloseAction; }) => 
             danger={isExitAction}
             onClick={isExitAction ? exitDiffView : closeMobileDrawer}
         >
-            {isExitAction ? "Exit" : "Close"}
+            {isExitAction ? "退出" : "关闭"}
         </Button>
     );
 };
 
 const DiffSummaryLine = ({ summary }: { summary?: DiffSummary; }) => {
     if (!summary) {
-        return <Text type="secondary">Loading changes...</Text>;
+        return <Text type="secondary">正在加载变更...</Text>;
     }
 
     if (summary.added === 0 && summary.deleted === 0 && summary.modified === 0) {
-        return <Text type="secondary">No changed files</Text>;
+        return <Text type="secondary">没有变更的文件</Text>;
     }
 
     return (
         <Flex gap={8} wrap>
             <Text type="success" strong>+{summary.added}</Text>
             <Text type="danger" strong>-{summary.deleted}</Text>
-            <Text type="secondary">{summary.modified} modified</Text>
+            <Text type="secondary">{summary.modified} 个已修改</Text>
         </Flex>
     );
 };
@@ -188,7 +188,7 @@ const DiffPlaceholder = () => (
     <Flex align="center" justify="center" style={{ height: "100%" }}>
         <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description="Select a file"
+            description="请选择一个文件"
         />
     </Flex>
 );

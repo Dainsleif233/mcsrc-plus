@@ -15,7 +15,7 @@ test.describe('Find All References', () => {
 
         const methodToken = page.locator('.method-token-decoration-pointer').filter({ hasText: /^fromEnum$/ });
         await methodToken.click({ button: 'right' });
-        await page.getByRole('menuitem', { name: 'Find All References', exact: true }).hover();
+        await page.getByRole('menuitem', { name: '查找所有引用', exact: true }).hover();
         await page.keyboard.press('Enter');
 
         const results = page.getByRole('region', { name: 'net/minecraft/ChatFormatting' });
@@ -28,16 +28,16 @@ test.describe('Find All References', () => {
 
     test('includes hierarchy references and navigates to a base call', async ({ page }) => {
         await page.goto('/');
-        const search = page.getByRole('searchbox', { name: 'Search classes' });
+        const search = page.getByRole('searchbox', { name: "搜索类" });
         await search.fill('NavigationChild');
         await page.getByText('net/minecraft/NavigationChild', { exact: true }).click();
         await waitForDecompiledContent(page, 'class NavigationChild');
         await search.clear();
 
         await page.locator('.method-token-decoration').filter({ hasText: 'value' }).first().click({ button: 'right' });
-        await page.getByRole('menuitem', { name: 'Find All References', exact: true }).hover();
+        await page.getByRole('menuitem', { name: '查找所有引用', exact: true }).hover();
         await page.keyboard.press('Enter');
-        const hierarchy = page.getByRole('checkbox', { name: 'Include method hierarchy' });
+        const hierarchy = page.getByRole('checkbox', { name: '包含方法层级' });
         const usages = page.getByRole('region', { name: 'net/minecraft/NavigationUsages' });
         const parentCall = usages.getByRole('button', { name: /^parentCall\s*\(/ });
         await expect(hierarchy).toBeChecked();
@@ -54,7 +54,7 @@ test.describe('Find All References', () => {
         await page.reload();
         await waitForDecompiledContent(page, 'class NavigationUsages');
         await page.locator('.method-token-decoration-pointer').filter({ hasText: 'value' }).first().click({ button: 'right' });
-        await page.getByRole('menuitem', { name: 'Find All References', exact: true }).hover();
+        await page.getByRole('menuitem', { name: '查找所有引用', exact: true }).hover();
         await page.keyboard.press('Enter');
         await expect(hierarchy).not.toBeChecked();
     });

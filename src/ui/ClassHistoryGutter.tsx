@@ -46,7 +46,7 @@ export function ClassHistoryGutter({ codeEditor, result }: {
                 options: {
                     glyphMarginClassName: 'class-history-glyph',
                     glyphMargin: { position: editor.GlyphMarginLane.Right },
-                    glyphMarginHoverMessage: { value: 'Show class history' },
+                    glyphMarginHoverMessage: { value: '显示类历史' },
                 },
             }]);
         };

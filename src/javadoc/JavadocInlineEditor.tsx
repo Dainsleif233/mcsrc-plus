@@ -215,7 +215,7 @@ const InlineForm = ({ token, onResize, onClose, closing }: {
     return (
         <section
             ref={containerRef}
-            aria-label="Inline Javadoc editor"
+            aria-label="行内 Javadoc 编辑器"
             className="javadoc-inline-editor"
             style={{ background: colors.colorBgContainer, borderColor: colors.colorPrimary }}
             onMouseDown={event => event.stopPropagation()}
@@ -235,20 +235,20 @@ const InlineForm = ({ token, onResize, onClose, closing }: {
             />
             <Flex justify="flex-end" gap={8} className="javadoc-inline-toolbar">
                 <Typography.Text type={status === "error" ? "danger" : "secondary"} role="status">
-                    {status === "saved" && "Saved"}
-                    {status === "unsaved" && "Unsaved changes"}
-                    {status === "saving" && "Saving…"}
-                    {status === "error" && "Save failed"}
+                    {status === "saved" && "已保存"}
+                    {status === "unsaved" && "有未保存的更改"}
+                    {status === "saving" && "保存中…"}
+                    {status === "error" && "保存失败"}
                 </Typography.Text>
-                {status === "error" && <Button size="small" onClick={() => void draft.flush()}>Retry</Button>}
-                <Button size="small" onClick={handleClose} disabled={closing}>Close</Button>
+                {status === "error" && <Button size="small" onClick={() => void draft.flush()}>重试</Button>}
+                <Button size="small" onClick={handleClose} disabled={closing}>关闭</Button>
             </Flex>
         </section>
     );
 };
 
 function reportSaveError(error: unknown) {
-    message.error("Failed to save javadoc. Your draft has been kept; reopen the editor to retry.");
+    message.error("保存 Javadoc 失败。草稿已保留，请重新打开编辑器重试。");
     console.error("Error saving javadoc:", error);
 }
 

@@ -16,7 +16,7 @@ function HierarchyTargetIcon({ target, navigation }: { target: HierarchyTarget; 
     }
     const abstractMethod = navigation.isAbstractDeclaration(target);
     const interfaceMethod = navigation.isInterfaceClass(target.className);
-    const label = `${abstractMethod ? 'Abstract' : 'Concrete'} ${interfaceMethod ? 'interface method' : 'method'}`;
+    const label = `${abstractMethod ? '抽象' : '具体'}${interfaceMethod ? '接口方法' : '方法'}`;
     return <span className="hierarchy-method-icon" title={label}>
         {interfaceMethod && <InterfaceIcon />}
         {abstractMethod ? <MethodAbstractIcon /> : <MethodIcon />}
@@ -81,8 +81,8 @@ export function HierarchyTargetPopup({ chooser, navigation, codeEditor, onClose 
     const parentTargets = new Set(chooser.parentTargets);
     const classHierarchy = chooser.targets[0]?.type === 'class';
     const targetGroups = chooser.direction === 'both' ? [
-        { title: classHierarchy ? 'Supertypes' : 'Super methods', icon: 'overridingMethod', targets: targets.filter(target => parentTargets.has(target)) },
-        { title: classHierarchy ? 'Subclasses / implementations' : 'Overriding / implementing methods', icon: 'overridenMethod', targets: targets.filter(target => !parentTargets.has(target)) },
+        { title: classHierarchy ? '父类型' : '父方法', icon: 'overridingMethod', targets: targets.filter(target => parentTargets.has(target)) },
+        { title: classHierarchy ? '子类 / 实现' : '重写 / 实现方法', icon: 'overridenMethod', targets: targets.filter(target => !parentTargets.has(target)) },
     ] : [{ title: '', icon: '', targets }];
 
     function selectTarget(target: HierarchyTarget) {
@@ -138,8 +138,8 @@ export function HierarchyTargetPopup({ chooser, navigation, codeEditor, onClose 
             <Input
                 ref={searchRef}
                 size="small"
-                aria-label="Filter hierarchy targets"
-                placeholder="Filter by class"
+                aria-label="筛选层级目标"
+                placeholder="按类筛选"
                 value={query}
                 onChange={event => setQuery(event.target.value)}
                 onPressEnter={() => {
@@ -149,7 +149,7 @@ export function HierarchyTargetPopup({ chooser, navigation, codeEditor, onClose 
                 }}
             />
             <div className="hierarchy-targets">
-                {targets.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No matching declarations" />}
+                {targets.length === 0 && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的声明" />}
                 {targetGroups.filter(group => group.targets.length > 0).map(group => <div
                     className="hierarchy-target-group"
                     key={group.title}

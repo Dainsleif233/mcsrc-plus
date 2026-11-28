@@ -26,7 +26,7 @@ const IndexProgressNotification = () => {
                     placement: "bottomRight",
                     closable: false,
                     duration: 0,
-                    message: "Indexing Minecraft Jar...",
+                    message: "正在索引 Minecraft JAR...",
                     description: <IndexProgress />
                 });
             } else if (progress === -1) {

@@ -10,6 +10,14 @@ import MetadataValue from "./MetadataValue";
 
 const statusColors = { added: "green", removed: "red", changed: "gold", unchanged: "default" };
 const versionChangeColors = { major: "red", minor: "orange", patch: "blue", qualifier: "blue", revision: "purple", version: "gold" };
+const statusLabels = { added: "新增", removed: "移除", changed: "变更", unchanged: "未变更" };
+const versionChangeLabels = { major: "主版本", minor: "次版本", patch: "补丁", qualifier: "限定符", revision: "修订", version: "版本" };
+const sectionLabels: Record<MetadataRow["section"], string> = {
+    "Options": "选项",
+    "Libraries": "库",
+    "Game arguments": "游戏参数",
+    "JVM arguments": "JVM 参数",
+};
 
 function MetadataChange({ row }: { row: MetadataRow }) {
     if (row.section === "Libraries" && row.status === "changed") {
@@ -18,11 +26,11 @@ function MetadataChange({ row }: { row: MetadataRow }) {
         if (leftVersions.length === 1 && rightVersions.length === 1) {
             const kind = compareLibraryVersion(rightVersions[0], leftVersions[0]);
             if (kind) {
-                return <Tag color={versionChangeColors[kind]}>{kind}</Tag>;
+                return <Tag color={versionChangeColors[kind]}>{versionChangeLabels[kind]}</Tag>;
             }
         }
     }
-    return <Tag color={statusColors[row.status]}>{row.status}</Tag>;
+    return <Tag color={statusColors[row.status]}>{statusLabels[row.status]}</Tag>;
 }
 
 interface VersionSummaryProps {
@@ -37,11 +45,11 @@ export default function VersionSummary({ left, right, rightVersion, comparing, c
     const expandedLibraries = useObservable(expandedLauncherLibraries);
     const rows = compareMetadata(left, right);
     const columns: TableColumnsType<MetadataRow> = [
-        { title: "Entry", dataIndex: "label", key: "label", width: comparing ? "24%" : "30%" },
+        { title: "条目", dataIndex: "label", key: "label", width: comparing ? "24%" : "30%" },
     ];
     if (comparing) {
         columns.push({
-            title: "Change",
+            title: "变更",
             key: "status",
             width: 100,
             render: (_, row) => <MetadataChange row={row} />,
@@ -77,7 +85,7 @@ export default function VersionSummary({ left, right, rightVersion, comparing, c
                 const sectionRows = rows.filter(row => row.section === section);
                 const changedRows = sectionRows.filter(row => row.status !== "unchanged");
                 const visibleRows = comparing && changesOnly ? changedRows : sectionRows;
-                const entryCount = comparing ? `${changedRows.length} changes` : `${sectionRows.length} entries`;
+                const entryCount = comparing ? `${changedRows.length} 项变更` : `${sectionRows.length} 个条目`;
                 const isLibrarySection = section === "Libraries";
                 const isArgumentSection = section === "JVM arguments" || section === "Game arguments";
                 const sectionColumns = isArgumentSection ? columns.filter(column => column.key !== "label") : columns;
@@ -85,7 +93,7 @@ export default function VersionSummary({ left, right, rightVersion, comparing, c
                 return (
                     <Flex component="section" vertical gap="small" flex="none" key={section}>
                         <Flex align="center" gap="small">
-                            <Typography.Text strong>{section}</Typography.Text>
+                            <Typography.Text strong>{sectionLabels[section]}</Typography.Text>
                             <Typography.Text type="secondary">{entryCount}</Typography.Text>
                         </Flex>
                         {visibleRows.length > 0 ? (
@@ -132,7 +140,7 @@ export default function VersionSummary({ left, right, rightVersion, comparing, c
                                 } : undefined}
                             />
                         ) : (
-                            <Typography.Text type="secondary">{comparing ? "No changes" : "None"}</Typography.Text>
+                            <Typography.Text type="secondary">{comparing ? "无变更" : "无"}</Typography.Text>
                         )}
                     </Flex>
                 );

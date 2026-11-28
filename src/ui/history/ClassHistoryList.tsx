@@ -8,10 +8,10 @@ import type { VersionListEntry } from '../../logic/MinecraftApi';
 import type { ClassName } from '../../utils/Names';
 
 const changeLabels = {
-    changed: 'Changed',
-    unchanged: 'Unchanged',
-    added: 'Added',
-    removed: 'Removed',
+    changed: '已变更',
+    unchanged: '未变更',
+    added: '新增',
+    removed: '移除',
 };
 
 interface ScrollAnchor {
@@ -117,14 +117,14 @@ export function ClassHistoryList({ versions, className, currentVersion, onSelect
             ? compareClassFingerprints(entry.fingerprint, older.fingerprint) : undefined;
         const color = change ? colors[change] : token.colorTextTertiary;
         const isBoundary = change === 'added' || change === 'removed';
-        let status = entry.fingerprint === null ? 'Not present' : '';
+        let status = entry.fingerprint === null ? '不存在' : '';
         if (change) status = changeLabels[change];
-        if (entry.status === 'error') status = 'Failed to load';
+        if (entry.status === 'error') status = '加载失败';
         let label = entry.version;
         if (isCurrent) {
-            label = `${entry.version}, current version`;
+            label = `${entry.version}，当前版本`;
         } else if (!disabled) {
-            label = `Compare ${currentVersion} with ${entry.version}`;
+            label = `对比 ${currentVersion} 与 ${entry.version}`;
         }
 
         return {
@@ -146,7 +146,7 @@ export function ClassHistoryList({ versions, className, currentVersion, onSelect
                         {entry.version}
                     </Typography.Text>
                     <Typography.Text style={{ color, flexShrink: 0 }}>
-                        {entry.status === 'checking' ? <LoadingOutlined spin aria-label="Loading" /> : status}
+                        {entry.status === 'checking' ? <LoadingOutlined spin aria-label="加载中" /> : status}
                     </Typography.Text>
                 </Flex>
             </Button>,
@@ -167,7 +167,7 @@ export function ClassHistoryList({ versions, className, currentVersion, onSelect
             itemRail: { top: 19, bottom: -11 },
             itemSection: { flex: 1, minWidth: 0 },
             itemContent: { paddingBottom: 0 },
-        }} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No versions" />}
+        }} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="无版本" />}
     </div>;
 }
 

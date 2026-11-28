@@ -130,14 +130,14 @@ function getPathKeys(filePath: string): Key[] {
 
 const handleCopyContent = async (path: ClassFilePath, jar: MinecraftJar) => {
     try {
-        message.loading({ content: 'Decompiling...', key: 'copy-content' });
+        message.loading({ content: '反编译中...', key: 'copy-content' });
         await setOptions(getDecompilerOptions(displayLambdas.value));
         const result = await decompileClass(classNameFromClassFilePath(path), jar.jar);
         await navigator.clipboard.writeText(result.source);
-        message.success({ content: 'Content copied to clipboard', key: 'copy-content' });
+        message.success({ content: '已复制内容到剪贴板', key: 'copy-content' });
     } catch (e) {
         console.error(e);
-        message.error({ content: 'Failed to copy content', key: 'copy-content' });
+        message.error({ content: '复制内容失败', key: 'copy-content' });
     }
 };
 
@@ -184,42 +184,42 @@ const getMenuItems = (
     return [
         {
             key: 'copy-package-path',
-            label: renderLabel('Copy Package Path', packagePath),
+            label: renderLabel('复制包路径', packagePath),
             onClick: () => {
                 void navigator.clipboard.writeText(packagePath);
-                message.success('Package Path copied');
+                message.success('已复制包路径');
             }
         },
         {
             key: 'copy-path',
-            label: renderLabel('Copy Path', path),
+            label: renderLabel('复制路径', path),
             onClick: () => {
                 void navigator.clipboard.writeText(path);
-                message.success('Path copied');
+                message.success('已复制路径');
             }
         },
         {
             key: 'copy-filename',
-            label: renderLabel('Copy Filename', filename),
+            label: renderLabel('复制文件名', filename),
             onClick: () => {
                 void navigator.clipboard.writeText(filename);
-                message.success('Filename copied');
+                message.success('已复制文件名');
             }
         },
         {
             key: 'copy-link',
-            label: renderLabel('Copy Link', link),
+            label: renderLabel('复制链接', link),
             onClick: () => {
                 if (link) {
                     void navigator.clipboard.writeText(link);
-                    message.success('Link copied');
+                    message.success('已复制链接');
                 }
             },
             disabled: !link || !isFile
         },
         {
             key: 'copy-content',
-            label: 'Copy File Content',
+            label: '复制文件内容',
             onClick: () => {
                 if (isFile) handleCopyItem(path);
             },
@@ -227,7 +227,7 @@ const getMenuItems = (
         },
         {
             key: 'find-all-references',
-            label: 'Find All References',
+            label: '查找所有引用',
             onClick: () => {
                 referencesQuery.next(toClassName(path));
             },

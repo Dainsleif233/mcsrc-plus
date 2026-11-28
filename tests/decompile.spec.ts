@@ -17,8 +17,8 @@ test.describe('Decompilation', () => {
         await page.getByText('ChatFormatting', { exact: true }).click();
         await waitForDecompiledContent(page, 'enum ChatFormatting');
 
-        await page.getByRole('button', { name: 'Settings' }).click();
-        await page.getByRole('menuitem', { name: 'Tools' }).click();
+        await page.getByRole('button', { name: '设置' }).click();
+        await page.getByRole('menuitem', { name: '工具' }).click();
         await page.getByTestId('jar-decompiler').click();
 
         const splitsInput = page.getByTestId('jar-decompiler-splits').first();
@@ -29,6 +29,6 @@ test.describe('Decompilation', () => {
 
         const result = page.getByTestId('jar-decompiler-result').first();
         await result.waitFor();
-        await expect(result).toContainText(/Decompiled [1-9][0-9]* new classes in/);
+        await expect(result).toContainText(/反编译 [1-9][0-9]* 个新类/);
     });
 });

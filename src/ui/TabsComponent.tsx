@@ -273,7 +273,7 @@ export const TabsComponent = () => {
                             e.currentTarget.style.background = "transparent";
                         }}
                     >
-                        Close Other Tabs
+                        关闭其他标签页
                     </div>
                 </div>
             )}

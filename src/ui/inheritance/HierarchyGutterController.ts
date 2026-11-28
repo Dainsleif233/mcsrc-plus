@@ -69,7 +69,7 @@ function installModelGutter({ codeEditor, result, navigation, showIcons, onChoos
             let title: string;
             let icon: GutterAction['icon'];
             if (token.type === 'class') {
-                title = direction === 'parents' ? 'Go to supertype' : 'Go to subclass / implementation';
+                title = direction === 'parents' ? '转到父类型' : '转到子类 / 实现';
                 if (direction === 'parents') {
                     const implementsInterfaces = targets.every(target => navigation.isInterfaceClass(target.className));
                     icon = implementsInterfaces ? 'implementingMethod' : 'overridingMethod';
@@ -78,7 +78,7 @@ function installModelGutter({ codeEditor, result, navigation, showIcons, onChoos
                     icon = interfaceClass ? 'implementedMethod' : 'overridenMethod';
                 }
             } else if ('descriptor' in token) {
-                title = direction === 'parents' ? 'Go to super method' : 'Go to overriding / implementing method';
+                title = direction === 'parents' ? '转到父方法' : '转到重写 / 实现方法';
                 if (direction === 'parents') {
                     const implementsAbstractMethod = targets.every(target => navigation.isAbstractDeclaration(target));
                     icon = implementsAbstractMethod ? 'implementingMethod' : 'overridingMethod';
@@ -98,7 +98,7 @@ function installModelGutter({ codeEditor, result, navigation, showIcons, onChoos
             markers.push({
                 line,
                 direction: 'both',
-                title: token.type === 'class' ? 'Go to supertype or subclass / implementation' : 'Go to super or overriding method',
+                title: token.type === 'class' ? '转到父类型或子类 / 实现' : '转到父方法或重写方法',
                 icon: 'overridingAndOverriddenMethod',
                 targets: [...relations.parents, ...relations.children],
                 parentTargets: relations.parents,
@@ -169,7 +169,7 @@ function installModelGutter({ codeEditor, result, navigation, showIcons, onChoos
     const cursor = codeEditor.onDidChangeCursorPosition(updateContext);
     const menuActions = (['parents', 'children'] as const).map(direction => codeEditor.addAction({
         id: `hierarchy_${direction}`,
-        label: direction === 'parents' ? 'Go to Super Declaration' : 'Go to Subclass / Overriding Method',
+        label: direction === 'parents' ? '转到父声明' : '转到子类 / 重写方法',
         contextMenuGroupId: 'navigation',
         contextMenuOrder: direction === 'parents' ? 3 : 4,
         precondition: `has_hierarchy_${direction}`,

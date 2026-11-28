@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { setupTest, waitForDecompiledContent, selectMinecraftVersion } from './test-utils';
 
 async function openClass(page: Page, name: string) {
-    const search = page.getByRole('searchbox', { name: 'Search classes' });
+    const search = page.getByRole('searchbox', { name: "搜索类" });
     await search.fill(name);
     await page.getByText(`net/minecraft/${name}`, { exact: true }).click();
     await waitForDecompiledContent(page, `class ${name}`);
@@ -20,7 +20,7 @@ test('navigates class inheritance in both directions and filters multiple target
     const glyphBounds = await glyph.boundingBox();
     await glyph.click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog).toContainText('Go to subclass / implementation');
+    await expect(dialog).toContainText('转到子类 / 实现');
     await expect(page.locator('.ant-modal-wrap:visible')).toHaveCount(0);
     await expect(async () => {
         const popupBounds = await dialog.boundingBox();
@@ -33,10 +33,10 @@ test('navigates class inheritance in both directions and filters multiple target
     await expect(dialog).toBeHidden();
     await glyph.click();
     await expect(dialog).toBeVisible();
-    await page.getByRole('searchbox', { name: 'Search classes' }).click();
+    await page.getByRole('searchbox', { name: "搜索类" }).click();
     await expect(dialog).toBeHidden();
     await glyph.click();
-    await dialog.getByRole('textbox', { name: 'Filter hierarchy targets' }).fill('Nested');
+    await dialog.getByRole('textbox', { name: '筛选层级目标' }).fill('Nested');
     await expect(dialog.getByRole('button')).toHaveCount(1);
     await page.keyboard.press('ArrowDown');
     await expect(dialog.getByRole('button', { name: 'net.minecraft.NavigationChild.Nested', exact: true })).toBeFocused();
@@ -51,8 +51,8 @@ test('navigates generic method overrides to source declarations and keeps line p
     await openClass(page, 'NavigationParent');
     await page.locator('.hierarchy-children').nth(1).click();
     const dialog = page.getByRole('dialog');
-    await expect(dialog).toContainText('Go to overriding / implementing method');
-    await dialog.getByRole('textbox', { name: 'Filter hierarchy targets' }).fill('NavigationChild');
+    await expect(dialog).toContainText('转到重写 / 实现方法');
+    await dialog.getByRole('textbox', { name: '筛选层级目标' }).fill('NavigationChild');
     await dialog.getByRole('button', { name: /^NavigationChild\.value/ }).click();
     await waitForDecompiledContent(page, 'String value(String');
     await expect(page).not.toHaveURL(/#L/);

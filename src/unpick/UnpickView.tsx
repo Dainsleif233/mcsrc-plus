@@ -21,9 +21,9 @@ export function UnpickEditorButton() {
     if (mapping !== "mojmap" && mapping !== "none") return null;
 
     const disabled = !source.runtimeLibraries;
-    let title = open ? "Hide Unpick editor" : "Show Unpick editor";
+    let title = open ? "隐藏 Unpick 编辑器" : "显示 Unpick 编辑器";
     if (disabled) {
-        title = "Unpick is disabled because runtime JARs are unavailable. Run ./gradlew prepareMcSrc and reopen the project.";
+        title = "运行时 JAR 不可用，Unpick 已禁用。请运行 ./gradlew prepareMcSrc 后重新打开项目。";
     }
 
     return (
@@ -32,7 +32,7 @@ export function UnpickEditorButton() {
                 type={open ? "primary" : "default"}
                 danger={disabled}
                 icon={<ProductFilled />}
-                aria-label="Unpick editor"
+                aria-label="Unpick 编辑器"
                 aria-disabled={disabled}
                 aria-pressed={open}
                 onClick={() => {

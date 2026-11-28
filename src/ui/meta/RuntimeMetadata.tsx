@@ -41,26 +41,26 @@ export default function RuntimeMetadata() {
     }
     const releases = rows.map(row => row.version.released).sort();
     const newestRelease = releases.at(-1);
-    const indexUpdated = lastModified ? <Timestamp value={new Date(lastModified).toISOString()} /> : "Unavailable";
+    const indexUpdated = lastModified ? <Timestamp value={new Date(lastModified).toISOString()} /> : "不可用";
     const columns: TableColumnsType<RuntimeRow> = [
-        { title: "Platform", dataIndex: "platform", key: "platform", sorter: (left, right) => left.platform.localeCompare(right.platform) },
-        { title: "Component", dataIndex: "component", key: "component", sorter: (left, right) => left.component.localeCompare(right.component) },
+        { title: "平台", dataIndex: "platform", key: "platform", sorter: (left, right) => left.platform.localeCompare(right.platform) },
+        { title: "组件", dataIndex: "component", key: "component", sorter: (left, right) => left.component.localeCompare(right.component) },
         {
-            title: "Java version",
+            title: "Java 版本",
             key: "version",
             render: (_, row) => row.version.name,
             sorter: (left, right) => runtimeVersionCollator.compare(left.version.name, right.version.name),
         },
         {
-            title: "Released",
+            title: "发布时间",
             key: "released",
             render: (_, row) => <Timestamp value={row.version.released} />,
             sorter: (left, right) => Date.parse(left.version.released) - Date.parse(right.version.released),
         },
         {
-            title: "Rollout",
+            title: "推送进度",
             key: "rollout",
-            render: (_, row) => `${row.availability.progress}% (group ${row.availability.group})`,
+            render: (_, row) => `${row.availability.progress}%（分组 ${row.availability.group}）`,
             sorter: (left, right) => {
                 const progressOrder = left.availability.progress - right.availability.progress;
                 if (progressOrder) {
@@ -69,22 +69,22 @@ export default function RuntimeMetadata() {
                 return left.availability.group - right.availability.group;
             },
         },
-        { title: "Manifest", key: "manifest", render: (_, row) => <Typography.Link href={row.manifest.url} target="_blank" rel="noreferrer">JSON</Typography.Link> },
+        { title: "清单", key: "manifest", render: (_, row) => <Typography.Link href={row.manifest.url} target="_blank" rel="noreferrer">JSON</Typography.Link> },
     ];
     return (
         <>
             <Flex align="center" gap="middle" wrap flex="none">
                 {selection.view === "summary" && (
                     <Select
-                        aria-label="Runtime platform"
+                        aria-label="运行时平台"
                         value={selection.platform}
                         style={{ width: 200 }}
-                        options={[{ value: "all", label: "All platforms" }, ...platforms.map(platform => ({ value: platform, label: platform }))]}
+                        options={[{ value: "all", label: "全部平台" }, ...platforms.map(platform => ({ value: platform, label: platform }))]}
                         onChange={platform => updateLauncherSelection({ platform })}
                     />
                 )}
-                <Typography.Text type="secondary">Index updated: {indexUpdated}</Typography.Text>
-                {newestRelease && <Typography.Text type="secondary">Latest runtime release: <Timestamp value={newestRelease} /></Typography.Text>}
+                <Typography.Text type="secondary">索引更新时间：{indexUpdated}</Typography.Text>
+                {newestRelease && <Typography.Text type="secondary">最新运行时发布时间：<Timestamp value={newestRelease} /></Typography.Text>}
             </Flex>
             {selection.view === "json" ? <JsonView left={data} /> : (
                 <Flex vertical flex={1} style={{ minHeight: 0, overflow: "auto" }}>
@@ -94,7 +94,7 @@ export default function RuntimeMetadata() {
                         pagination={false}
                         dataSource={rows}
                         rowKey="key"
-                        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No runtimes for this platform" /> }}
+                        locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="此平台没有运行时" /> }}
                         columns={columns.map(column => ({
                             ...column,
                             sortOrder: runtimeSort && runtimeSort.column === column.key ? runtimeSort.order : null,

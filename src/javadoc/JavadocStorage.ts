@@ -157,7 +157,7 @@ export async function writeJavadocSource(source: JavadocSource, owner: ClassName
     if (!existingPath) {
         try {
             await getFileHandle(source.handle, path, false);
-            throw new Error(`Mapping file ${path.join("/")} already exists`);
+            throw new Error(`映射文件 ${path.join("/")} 已存在`);
         } catch (error) {
             if (!isNotFoundError(error)) throw error;
         }

@@ -17,7 +17,7 @@ export function getVersionComparisons(versions: VersionListEntry[]): VersionComp
     if (snapshots.length > 0 && releases.length > 0) {
         comparisons.push({
             key: "snapshot-release",
-            label: "Compare latest snapshot with last release",
+            label: "对比最新快照与上一个正式版",
             left: releases[0].id,
             right: snapshots[0].id,
         });
@@ -25,7 +25,7 @@ export function getVersionComparisons(versions: VersionListEntry[]): VersionComp
     if (snapshots.length > 1) {
         comparisons.push({
             key: "snapshots",
-            label: "Compare last two snapshots",
+            label: "对比最近两个快照",
             left: snapshots[1].id,
             right: snapshots[0].id,
         });
@@ -33,7 +33,7 @@ export function getVersionComparisons(versions: VersionListEntry[]): VersionComp
     if (releases.length > 1) {
         comparisons.push({
             key: "releases",
-            label: "Compare last two releases",
+            label: "对比最近两个正式版",
             left: releases[1].id,
             right: releases[0].id,
         });

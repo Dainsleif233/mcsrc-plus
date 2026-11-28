@@ -26,33 +26,33 @@ export const EmptyState = () => {
     const features = [
         {
             icon: <LinkOutlined style={{ fontSize: "18px", color: "#722ed1" }} />,
-            title: "Version Comparison",
-            description: "Select \"Compare\" in the version selection dropdown to compare two versions side by side and see what changed"
+            title: "版本对比",
+            description: "点击版本选择旁的“对比”按钮，并排对比两个版本并查看变更内容"
         },
         {
             icon: <BranchesOutlined style={{ fontSize: "18px", color: "#eb2f96" }} />,
-            title: "Inheritance Visualization",
-            description: "Right-click anywhere in the class view and select 'Show Inheritance Hierarchy' to see a visual graph of the class's inheritance tree"
+            title: "继承关系可视化",
+            description: "在类视图中任意位置右键并选择“查看继承层级”，即可查看该类继承树的可视化图表"
         },
         {
             icon: <SearchOutlined style={{ fontSize: "18px", color: "#52c41a" }} />,
-            title: "Find References",
-            description: "Right-click on any declaration and select 'Find References' to see a list of all places that reference that class, method, or field"
+            title: "查找引用",
+            description: "在任意声明上右键并选择“查找所有引用”，即可列出引用该类、方法或字段的所有位置"
         },
         {
             icon: <AimOutlined style={{ fontSize: "18px", color: "#1890ff" }} />,
-            title: "Go to Declaration",
-            description: "Ctrl/Cmd + Click or right click and select 'Go to Declaration' on any class, method, or field to jump to its declaration site"
+            title: "转到声明",
+            description: "在任意类、方法或字段上 Ctrl/Cmd + 单击，或右键选择“Go to Definition”，即可跳转到其声明位置"
         },
         {
             icon: <CopyOutlined style={{ fontSize: "18px", color: "#faad14" }} />,
-            title: "Mixin / Class Tweaker String",
-            description: "Right-click on any class, method, or field and select 'Copy Mixin Target' or 'Copy Class Tweaker Target' to copy a string you can use in your mixin or class tweaker configs"
+            title: "Mixin / Class Tweaker 字符串",
+            description: "在任意类、方法或字段上右键并选择“复制 Mixin 目标”或“复制 Class Tweaker / Access Widener”，即可复制可用于 Mixin 或 Class Tweaker 配置的字符串"
         },
         {
             icon: <CodeOutlined style={{ fontSize: "18px", color: "#f5222d" }} />,
-            title: "Bytecode View",
-            description: "In the settings menu enable \"Show Bytecode\" to see the java bytecode for the current class"
+            title: "字节码视图",
+            description: "在设置的“代码”分类中选择“字节码”，即可查看当前类的 Java 字节码"
         }
     ];
 
@@ -71,7 +71,7 @@ export const EmptyState = () => {
             <Space orientation="vertical" size="large" align="center" style={{ padding: "2rem", margin: "auto" }}>
                 <img
                     src="/mcsrc_favicon.svg"
-                    alt="mcsrc logo"
+                    alt="mcsrc 标志"
                     style={{
                         width: "120px",
                         height: "120px"
@@ -85,7 +85,7 @@ export const EmptyState = () => {
                     textAlign: "center",
                     fontWeight: "500",
                 }}>
-                    {SITE_NAME} is a browser-based tool for viewing decompiled Minecraft Java Edition source code
+                    {SITE_NAME} 是一款基于浏览器的工具，用于查看反编译后的 Minecraft Java 版源代码
                 </Paragraph>
 
                 <Paragraph style={{
@@ -94,7 +94,7 @@ export const EmptyState = () => {
                     color: token.colorTextTertiary,
                     textAlign: "center"
                 }}>
-                    Select a file from the tree on the left to get started, or{" "}
+                    从左侧文件树中选择一个文件开始，或{" "}
                     <a
                         onClick={openRandomClass}
                         style={{
@@ -103,7 +103,7 @@ export const EmptyState = () => {
                             textDecoration: "underline"
                         }}
                     >
-                        open a random class
+                        随机打开一个类
                     </a>
                 </Paragraph>
 
@@ -121,7 +121,7 @@ export const EmptyState = () => {
                             marginBottom: "1rem",
                             color: token.colorTextHeading
                         }}>
-                            How It Works
+                            工作原理
                         </Title>
                         <ul style={{
                             margin: 0,
@@ -129,10 +129,10 @@ export const EmptyState = () => {
                             color: token.colorTextSecondary,
                             lineHeight: "1.8"
                         }}>
-                            <li>The Minecraft jar is downloaded directly from Mojang's servers to your device when you use this tool.</li>
-                            <li>Decompilation happens entirely in your browser</li>
-                            <li>No Minecraft code or bytecode is redistributed by this website</li>
-                            <li>Powered by the <a href="https://github.com/Vineflower/vineflower" target="_blank" rel="noreferrer" style={{ color: token.colorPrimary }}>Vineflower</a> decompiler via the <a href="https://www.npmjs.com/package/@run-slicer/vf" target="_blank" rel="noreferrer" style={{ color: token.colorPrimary }}>@run-slicer/vf</a> project</li>
+                            <li>使用本工具时，Minecraft JAR 会直接从 Mojang 的服务器下载到你的设备。</li>
+                            <li>反编译完全在你的浏览器中进行</li>
+                            <li>本网站不会再分发任何 Minecraft 代码或字节码</li>
+                            <li>由 <a href="https://github.com/Vineflower/vineflower" target="_blank" rel="noreferrer" style={{ color: token.colorPrimary }}>Vineflower</a> 反编译器驱动，通过 <a href="https://www.npmjs.com/package/@run-slicer/vf" target="_blank" rel="noreferrer" style={{ color: token.colorPrimary }}>@run-slicer/vf</a> 项目实现</li>
                         </ul>
                     </Card>
 
@@ -142,7 +142,7 @@ export const EmptyState = () => {
                             marginBottom: "1rem",
                             color: token.colorTextHeading
                         }}>
-                            Features
+                            功能
                         </Title>
                         <div style={{
                             display: "grid",
@@ -206,7 +206,7 @@ export const EmptyState = () => {
                     }}
                 >
                     <GithubOutlined style={{ fontSize: "20px" }} />
-                    Star on GitHub
+                    在 GitHub 上 Star
                 </a>
             </Space>
         </div>

@@ -17,7 +17,7 @@ test.describe('JAR download prompt', () => {
         });
 
         await page.goto('/');
-        const download = page.getByRole('button', { name: 'Download Minecraft 26.1-mock-3' });
+        const download = page.getByRole('button', { name: '下载 Minecraft 26.1-mock-3' });
         await expect(download).toBeVisible();
         expect(jarRequests).toBe(0);
 
@@ -27,7 +27,7 @@ test.describe('JAR download prompt', () => {
         await waitForDecompiledContent(page, 'enum ChatFormatting');
 
         await selectMinecraftVersion(page, '26.1-mock-2');
-        await expect(page.getByRole('button', { name: 'Download Minecraft 26.1-mock-2' })).toBeVisible();
+        await expect(page.getByRole('button', { name: '下载 Minecraft 26.1-mock-2' })).toBeVisible();
     });
 
     test('Opens a JAR downloaded before without asking', async ({ page }) => {
@@ -37,6 +37,6 @@ test.describe('JAR download prompt', () => {
         await page.goto('/');
         await page.getByText('ChatFormatting', { exact: true }).click();
         await waitForDecompiledContent(page, 'enum ChatFormatting');
-        await expect(page.getByRole('button', { name: /^Download Minecraft/ })).toBeHidden();
+        await expect(page.getByRole('button', { name: /^下载 Minecraft/ })).toBeHidden();
     });
 });

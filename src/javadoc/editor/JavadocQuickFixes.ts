@@ -59,14 +59,14 @@ export function getJavadocQuickFix(markdown: string, declaration: JavadocDeclara
         case 'missing-parameter-name':
             if (!target || target.tag.name !== 'param') return undefined;
             return {
-                title: `Remove ${target.tag.parameter ? `@param ${target.tag.parameter}` : 'incomplete @param'} tag`,
+                title: `删除 ${target.tag.parameter ? `@param ${target.tag.parameter}` : '不完整的 @param'} 标签`,
                 text: render(blocks.filter(block => block !== target)),
             };
         case 'parameter-order':
-            return { title: 'Reorder @param tags to match the declaration', text: render(reorderBlocks(blocks, parameterRank)) };
+            return { title: '按声明顺序重排 @param 标签', text: render(reorderBlocks(blocks, parameterRank)) };
         case 'tag-order': {
             const ordered = reorderBlocks(blocks, tag => getJavadocTagRank(tag.name));
-            return { title: 'Reorder Javadoc tags', text: render(reorderBlocks(ordered, parameterRank)) };
+            return { title: '重排 Javadoc 标签', text: render(reorderBlocks(ordered, parameterRank)) };
         }
         default:
             return undefined;

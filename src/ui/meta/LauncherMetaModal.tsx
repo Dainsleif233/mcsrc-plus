@@ -9,7 +9,7 @@ export default function LauncherMetaModal() {
     const selection = useObservable(launcherSelection);
     return (
         <Modal
-            title="Minecraft launcher metadata"
+            title="Minecraft 启动器元数据"
             open={open}
             footer={null}
             width="94vw"
@@ -23,11 +23,11 @@ export default function LauncherMetaModal() {
                         <Tabs
                             activeKey={selection.tab}
                             onChange={tab => updateLauncherSelection({ tab: tab as "versions" | "java" })}
-                            items={[{ key: "versions", label: "Minecraft versions" }, { key: "java", label: "Java runtimes" }]}
+                            items={[{ key: "versions", label: "Minecraft 版本" }, { key: "java", label: "Java 运行时" }]}
                         />
                         <Flex gap={8}>
                             <Segmented
-                                options={[{ value: "summary", label: "Summary" }, { value: "json", label: "Raw JSON" }]}
+                                options={[{ value: "summary", label: "摘要" }, { value: "json", label: "原始 JSON" }]}
                                 value={selection.view}
                                 onChange={view => updateLauncherSelection({ view: view as "summary" | "json" })}
                             />

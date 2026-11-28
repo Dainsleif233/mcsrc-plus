@@ -33,22 +33,22 @@ interface TagDefinition {
 }
 
 const commonTags: TagDefinition[] = [
-    { name: 'since', content: ' ${1:version}', detail: 'Specify when this API was introduced' },
-    { name: 'deprecated', content: ' ${1:reason and replacement}', detail: 'Explain deprecation and suggest a replacement' },
-    { name: 'see', content: ' ${1:Type#member}', detail: 'Reference a related API', repeatable: true },
-    { name: 'apiNote', content: '\n${1:description}', detail: 'Add API usage guidance' },
-    { name: 'hidden', content: '', detail: 'Exclude this declaration from generated documentation' },
+    { name: 'since', content: ' ${1:version}', detail: '说明此 API 的引入版本' },
+    { name: 'deprecated', content: ' ${1:reason and replacement}', detail: '说明弃用原因并给出替代方案' },
+    { name: 'see', content: ' ${1:Type#member}', detail: '引用相关 API', repeatable: true },
+    { name: 'apiNote', content: '\n${1:description}', detail: '添加 API 使用说明' },
+    { name: 'hidden', content: '', detail: '从生成的文档中排除此声明' },
 ];
 
 const methodTags: TagDefinition[] = [
-    { name: 'throws', content: ' ${1:Exception} ${2:description}', detail: 'Document when an exception is thrown', repeatable: true },
-    { name: 'implSpec', content: '\n${1:description}', detail: 'Describe implementation requirements' },
-    { name: 'implNote', content: '\n${1:description}', detail: 'Describe this implementation' },
+    { name: 'throws', content: ' ${1:Exception} ${2:description}', detail: '说明何时抛出异常', repeatable: true },
+    { name: 'implSpec', content: '\n${1:description}', detail: '描述实现要求' },
+    { name: 'implNote', content: '\n${1:description}', detail: '描述此实现' },
 ];
 
 const classTags: TagDefinition[] = [
-    { name: 'author', content: ' ${1:name}', detail: 'Credit an author', repeatable: true },
-    { name: 'version', content: ' ${1:version}', detail: 'Specify the API version' },
+    { name: 'author', content: ' ${1:name}', detail: '署名作者', repeatable: true },
+    { name: 'version', content: ' ${1:version}', detail: '说明 API 版本' },
 ];
 
 function getTagContext(model: editor.ITextModel, position: Position): TagContext | null {
@@ -117,7 +117,7 @@ function createNamedTagSuggestions(tag: 'param' | 'throws', names: string[], con
     if (context.kind === 'tag' && context.hasDescription) {
         if (tag === 'throws' || names.length === 0) return [];
 
-        return [{ label: '@param', insertText: '@param$0', detail: 'Document a parameter' }];
+        return [{ label: '@param', insertText: '@param$0', detail: '为参数编写文档' }];
     }
     return names.map(name => {
         if (tag === 'throws' && name.startsWith('java.lang.')) {
@@ -125,11 +125,11 @@ function createNamedTagSuggestions(tag: 'param' | 'throws', names: string[], con
         }
         const label = context.kind === 'tag' ? `@${tag} ${name}` : name;
         const description = context.hasDescription ? '' : ' ${1:description}';
-        let detail = 'Document a parameter';
+        let detail = '为参数编写文档';
         if (tag === 'throws') {
-            detail = 'Document a declared exception';
+            detail = '为声明的异常编写文档';
         } else if (name.startsWith('<')) {
-            detail = 'Document a type parameter';
+            detail = '为类型参数编写文档';
         }
         return { label, insertText: `${escapeSnippet(label)}${description}$0`, detail };
     });
@@ -138,7 +138,7 @@ function createNamedTagSuggestions(tag: 'param' | 'throws', names: string[], con
 function createTagSuggestions(declaration: JavadocDeclaration, documented: DocumentedTags, context: TagContext): TagSuggestion[] {
     const definitions: TagDefinition[] = [];
     if (declaration.returnsValue) {
-        definitions.push({ name: 'return', content: ' ${1:description}', detail: 'Describe the returned value' });
+        definitions.push({ name: 'return', content: ' ${1:description}', detail: '描述返回值' });
     }
     if (declaration.type === 'method') {
         definitions.push(...methodTags);

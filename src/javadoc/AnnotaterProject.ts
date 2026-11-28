@@ -58,14 +58,14 @@ function parseAnnotaterConfig(json: string): AnnotaterConfig {
     if (typeof config !== "object" || config === null
         || !("version" in config) || typeof config.version !== "string" || !config.version.trim()
         || !("mappings" in config) || typeof config.mappings !== "string") {
-        throw new Error('config.json must contain a Minecraft "version" and a relative "mappings" directory path.');
+        throw new Error('config.json 必须包含 Minecraft "version" 以及相对的 "mappings" 目录路径。');
     }
 
     for (const key of ["mappings", "runtimeLibraries", "unpickDefinitions"] as const) {
         const value = config[key as keyof typeof config];
         if (value === undefined) continue;
         if (typeof value !== "string" || value.split("/").some(part => !part || part === "." || part === ".." || /[\\:]/.test(part))) {
-            throw new Error(`The "${key}" path must point to a subdirectory, using forward slashes.`);
+            throw new Error(`"${key}" 路径必须指向一个子目录，并使用正斜杠。`);
         }
     }
 

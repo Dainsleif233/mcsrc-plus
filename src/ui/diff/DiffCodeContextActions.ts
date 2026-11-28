@@ -12,17 +12,17 @@ export function createCopyPermalinkAction(
 ) {
     return {
         id: 'copy_permalink',
-        label: 'Copy Permalink',
+        label: '复制永久链接',
         contextMenuGroupId: '9_cutcopypaste',
         run: async function (editor: editor.ICodeEditor, ...args: any[]): Promise<void> {
             const position = editor.getPosition();
             if (!position) {
-                messageApi.error("Failed to get cursor position.");
+                messageApi.error("无法获取光标位置。");
                 return;
             }
 
             if (!await firstValueFrom(supportsPermalinking)) {
-                messageApi.error("Permalinks are not supported in this environment.");
+                messageApi.error("当前环境不支持永久链接。");
                 return;
             }
 
@@ -34,7 +34,7 @@ export function createCopyPermalinkAction(
                 await setClipboard(urlWithoutHash + "#R" + position.lineNumber);
             }
 
-            messageApi.success("Copied Permalink to clipboard.");
+            messageApi.success("已复制永久链接到剪贴板。");
         }
     };
 }

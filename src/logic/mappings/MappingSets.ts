@@ -465,8 +465,8 @@ export function applyMcpNames(srgText: string, names: Map<string, string>): stri
 
 const noneSet: MappingSet = {
     id: "none",
-    label: "No mappings",
-    description: "Original names from the jar (obfuscated unless the version shipped unobfuscated)",
+    label: "无映射",
+    description: "JAR 中的原始名称（除非该版本发布时未混淆，否则为混淆名称）",
     isAvailable: async () => true,
     load: async () => null,
 };
@@ -474,7 +474,7 @@ const noneSet: MappingSet = {
 const mojmapSet: MappingSet = {
     id: "mojmap",
     label: "Mojang",
-    description: "Official Mojang mappings (ProGuard), downloaded from Mojang",
+    description: "Mojang 官方映射（ProGuard），从 Mojang 下载",
     isAvailable: async version => hasMojangMappings(version),
     async load(version, context) {
         const download = await context.mojangMappings?.();
@@ -536,7 +536,7 @@ function tinyMetaSet(options: {
 const yarnSet = tinyMetaSet({
     id: "yarn",
     label: "Yarn",
-    description: "FabricMC Yarn (CC0), from maven.fabricmc.net",
+    description: "FabricMC Yarn（CC0），来自 maven.fabricmc.net",
     metaUrl: YARN_META_URL,
     gameVersion: version => version.id,
     async download(build, fetchBlob) {
@@ -548,7 +548,7 @@ const yarnSet = tinyMetaSet({
 const featherSet = tinyMetaSet({
     id: "feather",
     label: "Feather",
-    description: "Ornithe Feather gen2 (CC0), from maven.ornithemc.net",
+    description: "Ornithe Feather gen2（CC0），来自 maven.ornithemc.net",
     metaUrl: FEATHER_META_URL,
     gameVersion: version => toOrnitheVersionId(version.id),
     async download(build, fetchBlob) {
@@ -561,7 +561,7 @@ const featherSet = tinyMetaSet({
 const legacyYarnSet = tinyMetaSet({
     id: "legacy-yarn",
     label: "Legacy Yarn",
-    description: "Legacy Fabric Yarn (CC0), from repo.legacyfabric.net",
+    description: "Legacy Fabric Yarn（CC0），来自 repo.legacyfabric.net",
     metaUrl: LEGACY_YARN_META_URL,
     gameVersion: version => toOrnitheVersionId(version.id),
     async download(build, fetchBlob) {
@@ -578,7 +578,7 @@ async function findSrgSource(version: MappingVersion): Promise<SrgSource | undef
 const srgSet: MappingSet = {
     id: "srg",
     label: "SRG",
-    description: "Forge SRG ids (MCP / MCPConfig, Forge Development LLC), from maven.minecraftforge.net",
+    description: "Forge SRG ID（MCP / MCPConfig，Forge Development LLC），来自 maven.minecraftforge.net",
     isAvailable: async version => (await findSrgSource(version)) !== undefined,
     async load(version, context) {
         const source = await findSrgSource(version);
@@ -607,7 +607,7 @@ async function findMcp(version: MappingVersion): Promise<{ srg: SrgSource; names
 const mcpSet: MappingSet = {
     id: "mcp",
     label: "MCP",
-    description: "Mod Coder Pack names on top of SRG (classes keep their SRG names), from maven.minecraftforge.net",
+    description: "基于 SRG 的 Mod Coder Pack 名称（类保留 SRG 名称），来自 maven.minecraftforge.net",
     isAvailable: async version => (await findMcp(version)) !== undefined,
     async load(version, context) {
         const source = await findMcp(version);
@@ -653,7 +653,7 @@ export function getMappingSet(id: MappingId): MappingSet {
 /** Human readable label; "none" reads "Unobfuscated" for versions that shipped without obfuscation. */
 export function mappingLabel(id: MappingId, version?: MappingVersion | null): string {
     if (id === "none") {
-        return version && isUnobfuscatedVersion(version) ? "Unobfuscated" : "No mappings (obfuscated)";
+        return version && isUnobfuscatedVersion(version) ? "未混淆" : "无映射（混淆）";
     }
     return MAPPING_SETS[id].label;
 }

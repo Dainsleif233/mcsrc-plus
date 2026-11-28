@@ -54,7 +54,7 @@ export default function VersionMetadata() {
                 <VersionSelector
                     selectedVersion={launcherLeftVersion}
                     versions={launcherVersionList}
-                    ariaLabel="Launcher version"
+                    ariaLabel="启动器版本"
                     minWidth={200}
                 />
                 <VersionComparisonMenu
@@ -64,9 +64,9 @@ export default function VersionMetadata() {
                         launcherRightVersion.next(right);
                     }}
                 >
-                    <span style={{ display: "inline-flex" }} title="Right-click for common comparisons">
+                    <span style={{ display: "inline-flex" }} title="右键可选择常用对比">
                         <Button
-                            aria-label="Swap launcher versions"
+                            aria-label="交换启动器版本"
                             icon={<SwapOutlined />}
                             disabled={!comparing}
                             style={!comparing ? { pointerEvents: "none" } : undefined}
@@ -77,13 +77,13 @@ export default function VersionMetadata() {
                 <VersionSelector
                     selectedVersion={launcherRightVersion}
                     versions={launcherVersionList}
-                    ariaLabel="Compare launcher version"
-                    placeholder="Compare with…"
+                    ariaLabel="对比启动器版本"
+                    placeholder="对比版本…"
                     minWidth={200}
                 />
                 {comparing && (
                     <Button
-                        aria-label="Clear launcher comparison"
+                        aria-label="清除启动器版本对比"
                         icon={<CloseOutlined />}
                         onClick={() => launcherRightVersion.next(null)}
                     />
@@ -93,7 +93,7 @@ export default function VersionMetadata() {
                         checked={selection.changesOnly}
                         onChange={event => updateLauncherSelection({ changesOnly: event.target.checked })}
                     >
-                        Changes only
+                        仅显示变更
                     </Checkbox>
                 )}
             </Flex>

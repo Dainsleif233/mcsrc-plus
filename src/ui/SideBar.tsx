@@ -14,6 +14,12 @@ import { Fragment, useEffect, useRef, type JSX } from "react";
 import { searchQuery, referencesQuery, searchType } from "../logic/State";
 import { ClassIcon, FieldIcon, MethodIcon } from "./intellij-icons";
 
+const searchTypeLabels: Record<string, string> = {
+    classes: "类",
+    methods: "方法",
+    fields: "字段",
+};
+
 const SideBar = () => {
     const currentReferenceQuery = useObservable(referencesQuery);
     const showReference = currentReferenceQuery !== "";
@@ -47,9 +53,9 @@ const SideBar = () => {
         </Flex>;
 
     const searchTypeMenuItems: { value: string, label: JSX.Element; }[] = [
-        { value: "classes", label: makeIconizedLabel("Classes", ClassIcon) },
-        { value: "methods", label: makeIconizedLabel("Methods", MethodIcon) },
-        { value: "fields", label: makeIconizedLabel("Fields", FieldIcon) }
+        { value: "classes", label: makeIconizedLabel(searchTypeLabels.classes, ClassIcon) },
+        { value: "methods", label: makeIconizedLabel(searchTypeLabels.methods, MethodIcon) },
+        { value: "fields", label: makeIconizedLabel(searchTypeLabels.fields, FieldIcon) }
     ];
 
     const onBackClick = () => {
@@ -62,10 +68,10 @@ const SideBar = () => {
             {currentReferenceQuery ? (
                 <>
                     <Button onClick={onBackClick} icon={<ArrowLeftOutlined />} type="text" style={{ alignSelf: "start" }}>
-                        Back
+                        返回
                     </Button>
                     <Flex vertical style={{ paddingInline: 8 }}>
-                        <Typography.Text type="secondary" style={{ fontSize: 12 }}>References to</Typography.Text>
+                        <Typography.Text type="secondary" style={{ fontSize: 12 }}>引用目标</Typography.Text>
                         <Typography.Text strong ellipsis={{ tooltip: true }}>
                             {formatReferenceQuery(currentReferenceQuery)}
                         </Typography.Text>
@@ -76,20 +82,20 @@ const SideBar = () => {
                             includeMethodHierarchy.value = event.target.checked;
                         }}
                         style={{ margin: "8px 8px 0" }}
-                    >Include method hierarchy</Checkbox>}
+                    >包含方法层级</Checkbox>}
                 </>
             ) : (
                 <Space.Compact block>
                     <Input
                         ref={searchRef}
                         type="search"
-                        placeholder={`Search ${currentSearchType}`}
+                        placeholder={`搜索${searchTypeLabels[currentSearchType] ?? currentSearchType}`}
                         allowClear
                         onChange={onChange}
                     />
                     <Select
-                        aria-label="Search type"
-                        title={`Search type: ${currentSearchType}`}
+                        aria-label="搜索类型"
+                        title={`搜索类型：${searchTypeLabels[currentSearchType] ?? currentSearchType}`}
                         value={currentSearchType}
                         options={searchTypeMenuItems}
                         // use the label and not the suffix to have the icon

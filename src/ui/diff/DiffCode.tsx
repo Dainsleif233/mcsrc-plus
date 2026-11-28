@@ -213,7 +213,7 @@ const DiffCode = () => {
             selectedLines.next(null);
             diffSelectionSide.next(null);
         }
-        messageApi.warning("Left line selection is not supported in unified mode.");
+        messageApi.warning("统一差异视图下不支持选择左侧行。");
     }, [isUnified, selectedLine?.line, selectionSide, messageApi]);
 
     return (
@@ -221,7 +221,7 @@ const DiffCode = () => {
             indicator={<LoadingOutlined spin />}
             size={"large"}
             spinning={!!loading || !resultsReady || !diffEditor}
-            description="Decompiling..."
+            description="反编译中..."
             styles={{
                 root: {
                     height: '100%',

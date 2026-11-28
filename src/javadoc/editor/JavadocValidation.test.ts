@@ -10,8 +10,8 @@ describe('Javadoc parameter validation', () => {
     it('underlines unknown and duplicate names in red at their exact positions', () => {
         const diagnostics = validateJavadoc('  @param typo description\n@param count first\n@param count second', declaration);
         expect(diagnostics.filter(diagnostic => diagnostic.severity === 'error')).toEqual([
-            { severity: 'error', code: 'unknown-parameter', message: "Unknown parameter 'typo'.", startLineNumber: 1, endLineNumber: 1, startColumn: 10, endColumn: 14 },
-            { severity: 'error', code: 'duplicate-parameter', message: "Parameter 'count' is already documented.", startLineNumber: 3, endLineNumber: 3, startColumn: 8, endColumn: 13 },
+            { severity: 'error', code: 'unknown-parameter', message: "未知参数“typo”。", startLineNumber: 1, endLineNumber: 1, startColumn: 10, endColumn: 14 },
+            { severity: 'error', code: 'duplicate-parameter', message: "参数“count”已有文档。", startLineNumber: 3, endLineNumber: 3, startColumn: 8, endColumn: 13 },
         ]);
     });
 
@@ -54,7 +54,7 @@ describe('Javadoc block tag ordering', () => {
     it('warns when return, throws, since, and see tags are out of order', () => {
         const diagnostics = validateJavadoc('@see Other\n@since 1.0\n@throws Exception reason\n@return result', noParameters);
         expect(diagnostics.map(diagnostic => diagnostic.code)).toEqual(['tag-order', 'tag-order', 'tag-order']);
-        expect(diagnostics.every(diagnostic => diagnostic.message.includes('before @see'))).toBe(true);
+        expect(diagnostics.every(diagnostic => diagnostic.message.includes('放在 @see 之前'))).toBe(true);
     });
 
     it('accepts the editorial order, repeated tag groups, exception aliases, and custom tags', () => {

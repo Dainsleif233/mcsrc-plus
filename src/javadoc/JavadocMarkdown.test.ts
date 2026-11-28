@@ -112,20 +112,20 @@ API guidance.
 @version 2.0
 @hidden`);
         expect([...element.querySelectorAll('dt')].map(tag => tag.textContent)).toEqual([
-            'Type Parameters:', 'API Note:', 'Implementation Requirements:', 'Implementation Note:',
-            'Parameters:', 'Returns:', 'Throws:', 'Since:', 'Version:', 'Author:', 'Hidden:', 'See Also:',
+            '类型参数：', 'API 注释：', '实现要求：', '实现注释：',
+            '参数：', '返回：', '抛出：', '起始版本：', '版本：', '作者：', '隐藏：', '另请参阅：',
         ]);
         expect(element.querySelector('dd code')?.textContent).toBe('T');
         expect(element.querySelector('dd strong')?.textContent).toBe('type');
         expect(element.querySelectorAll('dd ul:not(.tag-list) > li')).toHaveLength(2);
-        expect(element.querySelector('.deprecation-block')?.textContent).toBe('Deprecated.Use Remote.');
+        expect(element.querySelector('.deprecation-block')?.textContent).toBe('已过时。Use Remote.');
         expect(links.size).toBe(4);
         expect(element.textContent).toContain('custom description');
     });
 
     it('supports Markdown and HTML @see links and leaves unresolved targets readable', async () => {
         const { element } = await render('@see [the class][other.Remote]\n@see <a href="https://example.com">a website</a>\n@see Unknown missing class\n@custom Some **custom** tag');
-        expect([...element.querySelectorAll('dt')].map(tag => tag.textContent)).toEqual(['@custom', 'See Also:']);
+        expect([...element.querySelectorAll('dt')].map(tag => tag.textContent)).toEqual(['@custom', '另请参阅：']);
         expect(element.querySelectorAll('a')).toHaveLength(2);
         expect(element.textContent).toContain('Unknown missing class');
         expect(element.querySelector('strong')?.textContent).toBe('custom');

@@ -10,7 +10,7 @@ test.describe('Mapped Minecraft versions', () => {
         await page.goto('/');
         await selectMinecraftVersion(page, '19w36a');
 
-        const searchBox = page.getByRole('searchbox', { name: 'Search classes' });
+        const searchBox = page.getByRole('searchbox', { name: "搜索类" });
         await searchBox.fill('ChatFormatting');
 
         await page.getByText('net/minecraft/ChatFormatting', { exact: true }).click();
@@ -48,13 +48,13 @@ test.describe('Mapped Minecraft versions', () => {
         await page.getByText('ChatFormatting', { exact: true }).click();
         await waitForDecompiledContent(page, 'enum ChatFormatting');
 
-        const mappingSelect = page.getByRole('combobox', { name: 'Mapping set' }).first();
+        const mappingSelect = page.getByRole('combobox', { name: '映射集' }).first();
         await expect(page.locator('.ant-select').first()).toContainText('Mojang');
         await mappingSelect.click();
-        await page.getByRole('option', { name: 'No mappings (obfuscated)' }).click();
+        await page.getByRole('option', { name: '无映射（混淆）' }).click();
 
         await expect(page).toHaveURL(/\/19w36a@none\//);
-        await expect(page.locator('.ant-select').first()).toContainText('No mappings (obfuscated)');
+        await expect(page.locator('.ant-select').first()).toContainText('无映射（混淆）');
         expect(await page.evaluate(() => localStorage.getItem('setting_preferred_mapping'))).toBe('none');
     });
 });

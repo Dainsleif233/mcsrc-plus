@@ -32,15 +32,15 @@ test("updates the open Java source after editing an Unpick file", async ({ page,
         Object.defineProperty(window, "showDirectoryPicker", { value: async () => root });
     });
 
-    await page.getByRole("button", { name: "Settings" }).click();
-    await page.getByRole("menuitem", { name: "Tools" }).click();
+    await page.getByRole("button", { name: "设置" }).click();
+    await page.getByRole("menuitem", { name: "工具" }).click();
     await page.getByTestId("annotater-directory").click();
-    await page.getByRole("searchbox", { name: "Search classes" }).fill("LevelRenderer");
+    await page.getByRole("searchbox", { name: "搜索类" }).fill("LevelRenderer");
     await page.getByText("net/minecraft/client/renderer/LevelRenderer", { exact: true }).click();
     await waitForDecompiledContent(page, "return 12;");
 
-    await page.getByRole("button", { name: "Unpick editor" }).click();
-    const pane = page.getByRole("region", { name: "Unpick definitions" });
+    await page.getByRole("button", { name: "Unpick 编辑器" }).click();
+    const pane = page.getByRole("region", { name: "Unpick 定义" });
     await pane.locator(".view-lines").click();
     await page.keyboard.press("Control+a");
     await page.keyboard.insertText([

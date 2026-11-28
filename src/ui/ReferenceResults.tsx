@@ -41,7 +41,7 @@ function getReferenceLabel(reference: ReferenceString, simpleName: string) {
         };
     }
 
-    return { label: "Class declaration", title: simpleName };
+    return { label: "类声明", title: simpleName };
 }
 
 const groupedResults = combineLatest([referenceResults, hierarchyNavigation]).pipe(

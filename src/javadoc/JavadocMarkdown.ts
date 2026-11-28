@@ -5,18 +5,18 @@ import { readJavadocBlockTags, type JavadocBlockTag } from './editor/JavadocBloc
 import { displayName, type JavadocSymbols } from './editor/JavadocSymbols';
 
 const tagLabels: Record<string, string> = {
-    apiNote: 'API Note:',
-    implSpec: 'Implementation Requirements:',
-    implNote: 'Implementation Note:',
-    typeParam: 'Type Parameters:',
-    param: 'Parameters:',
-    return: 'Returns:',
-    throws: 'Throws:',
-    since: 'Since:',
-    version: 'Version:',
-    author: 'Author:',
-    hidden: 'Hidden:',
-    see: 'See Also:',
+    apiNote: 'API 注释：',
+    implSpec: '实现要求：',
+    implNote: '实现注释：',
+    typeParam: '类型参数：',
+    param: '参数：',
+    return: '返回：',
+    throws: '抛出：',
+    since: '起始版本：',
+    version: '版本：',
+    author: '作者：',
+    hidden: '隐藏：',
+    see: '另请参阅：',
 };
 
 function escapeHtml(text: string): string {
@@ -158,7 +158,7 @@ export function renderJavadocMarkdown(markdown: string, symbols: JavadocSymbols,
     }
     const deprecated = groups.get('deprecated');
     if (deprecated) {
-        html += `<div class="deprecation-block"><span class="deprecated-label">Deprecated.</span><div class="deprecation-comment">${deprecated.map(tag => renderTag(tag)).join('')}</div></div>`;
+        html += `<div class="deprecation-block"><span class="deprecated-label">已过时。</span><div class="deprecation-comment">${deprecated.map(tag => renderTag(tag)).join('')}</div></div>`;
         groups.delete('deprecated');
     }
     html += `<div class="block">${parser.parse(body, { async: false })}</div>`;

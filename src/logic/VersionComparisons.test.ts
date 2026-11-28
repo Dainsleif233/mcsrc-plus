@@ -17,9 +17,9 @@ describe("getVersionComparisons", () => {
         ];
 
         expect(getVersionComparisons(versions)).toEqual([
-            { key: "snapshot-release", label: "Compare latest snapshot with last release", left: "release-2", right: "snapshot-2" },
-            { key: "snapshots", label: "Compare last two snapshots", left: "snapshot-1", right: "snapshot-2" },
-            { key: "releases", label: "Compare last two releases", left: "release-1", right: "release-2" },
+            { key: "snapshot-release", label: "对比最新快照与上一个正式版", left: "release-2", right: "snapshot-2" },
+            { key: "snapshots", label: "对比最近两个快照", left: "snapshot-1", right: "snapshot-2" },
+            { key: "releases", label: "对比最近两个正式版", left: "release-1", right: "release-2" },
         ]);
     });
 
@@ -31,7 +31,7 @@ describe("getVersionComparisons", () => {
         ];
 
         expect(getVersionComparisons(versions)).toEqual([
-            { key: "releases", label: "Compare last two releases", left: "release-1", right: "release-2" },
+            { key: "releases", label: "对比最近两个正式版", left: "release-1", right: "release-2" },
         ]);
     });
 
@@ -39,7 +39,7 @@ describe("getVersionComparisons", () => {
         const versions = [version("snapshot-2", "snapshot"), version("snapshot-1", "snapshot")];
 
         expect(getVersionComparisons(versions)).toEqual([
-            { key: "snapshots", label: "Compare last two snapshots", left: "snapshot-1", right: "snapshot-2" },
+            { key: "snapshots", label: "对比最近两个快照", left: "snapshot-1", right: "snapshot-2" },
         ]);
     });
 });

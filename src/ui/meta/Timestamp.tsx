@@ -1,8 +1,10 @@
 import { Tooltip } from "antd";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
+import "dayjs/locale/zh-cn";
 
 dayjs.extend(relativeTime);
+dayjs.locale("zh-cn");
 
 export default function Timestamp({ value }: { value: string }) {
     return (

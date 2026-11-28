@@ -41,8 +41,8 @@ const DiffViewFileList = () => {
             <Flex gap={8} align="center" style={{ padding: "0px 8px 8px" }}>
                 <Input.Search
                     allowClear
-                    placeholder="Search"
-                    aria-label="Search changed files"
+                    placeholder="搜索"
+                    aria-label="搜索变更文件"
                     onChange={onChange}
                 />
                 <DiffSortButton />
@@ -85,7 +85,7 @@ const DiffChangedFiles = () => {
             <Flex flex={1} align="center" justify="center">
                 <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description={query?.trim() ? "No matching files" : "No changed files"}
+                    description={query?.trim() ? "没有匹配的文件" : "没有变更的文件"}
                 />
             </Flex>
         );
@@ -93,7 +93,7 @@ const DiffChangedFiles = () => {
 
     return (
         <div
-            aria-label="Changed files"
+            aria-label="变更文件"
             className="diff-file-list"
             role="list"
             style={{ flex: 1, minHeight: 0, overflow: "auto", borderInlineEnd: 0 }}
@@ -120,6 +120,12 @@ function sortDiffEntries(a: DiffEntry, b: DiffEntry, sortByChange: boolean): num
         return a.file.localeCompare(b.file);
     }
 }
+
+const changeStateLabels: Record<ChangeState, string> = {
+    modified: "已修改",
+    added: "新增",
+    deleted: "已删除",
+};
 
 function changeStateToValue(changeState: ChangeState): number {
     switch (changeState) {
@@ -168,7 +174,7 @@ const DiffFileRow = memo(({ entry, selected, disabled }: DiffFileRowProps) => {
                     ...statusStyle,
                     color: statusColors[entry.statusInfo.state] || "var(--ant-color-text-secondary)"
                 }}>
-                    {entry.statusInfo.state}
+                    {changeStateLabels[entry.statusInfo.state]}
                 </span>
                 <DiffLineCounts info={entry.statusInfo} />
             </span>
@@ -178,7 +184,7 @@ const DiffFileRow = memo(({ entry, selected, disabled }: DiffFileRowProps) => {
 
 const DiffLineCounts = ({ info }: { info: ChangeInfo; }) => {
     if (info.state === "modified" && info.additions === 0 && info.deletions === 0) {
-        return <span style={noLineChangesStyle}>No line changes</span>;
+        return <span style={noLineChangesStyle}>无行变更</span>;
     }
 
     return (

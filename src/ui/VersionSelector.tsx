@@ -84,15 +84,15 @@ function VersionSelector({
             <Flex gap={6}>
                 <Input
                     allowClear
-                    aria-label="Search Minecraft versions"
-                    placeholder="Search versions"
+                    aria-label="搜索 Minecraft 版本"
+                    placeholder="搜索版本"
                     prefix={<SearchOutlined />}
                     value={query}
                     onChange={event => setQuery(event.target.value)}
                 />
-                <Tooltip title={showSnapshots ? "Hide snapshots" : "Show snapshots"}>
+                <Tooltip title={showSnapshots ? "隐藏快照" : "显示快照"}>
                     <Button
-                        aria-label={showSnapshots ? "Hide snapshots" : "Show snapshots"}
+                        aria-label={showSnapshots ? "隐藏快照" : "显示快照"}
                         aria-pressed={showSnapshots}
                         icon={showSnapshots ? <EyeOutlined /> : <EyeInvisibleOutlined />}
                         onClick={() => {
@@ -101,7 +101,7 @@ function VersionSelector({
                     />
                 </Tooltip>
             </Flex>
-            <div className="version-popover-list" role="listbox" aria-label="Minecraft versions">
+            <div className="version-popover-list" role="listbox" aria-label="Minecraft 版本">
                 {filteredVersions.length > 0 ? filteredVersions.map((version, index) => {
                     const favorite = favoriteSet.has(version.id);
                     const selected = version.id === selectedVersionId;
@@ -120,9 +120,9 @@ function VersionSelector({
                                 <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                     {version.id}
                                 </span>
-                                <Tooltip title={favorite ? "Remove favorite" : "Favorite version"}>
+                                <Tooltip title={favorite ? "取消收藏" : "收藏版本"}>
                                     <Button
-                                        aria-label={favorite ? `Remove ${version.id} from favorites` : `Favorite ${version.id}`}
+                                        aria-label={favorite ? `取消收藏 ${version.id}` : `收藏 ${version.id}`}
                                         icon={favorite ? <StarFilled /> : <StarOutlined />}
                                         shape="circle"
                                         size="small"
@@ -138,7 +138,7 @@ function VersionSelector({
                         </Fragment>
                     );
                 }) : (
-                    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No versions found" />
+                    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="未找到版本" />
                 )}
             </div>
         </Flex>

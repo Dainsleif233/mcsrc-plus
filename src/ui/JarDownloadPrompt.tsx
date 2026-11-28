@@ -8,9 +8,9 @@ import { getMappingSet, type MappingId } from "../logic/mappings/MappingSets";
 import { useObservable } from "../utils/UseObservable";
 
 const stageLabels: Record<MinecraftLoadProgress["stage"], string> = {
-    downloading: "Downloading",
-    remapping: "Remapping",
-    opening: "Opening",
+    downloading: "下载中",
+    remapping: "重映射中",
+    opening: "打开中",
 };
 
 const displayedLoadProgress = minecraftLoadProgress.pipe(auditTime(0, animationFrameScheduler));
@@ -40,7 +40,7 @@ const JarDownloadPrompt = () => {
     return (
         <Card
             size="small"
-            title="Minecraft JARs"
+            title="Minecraft JAR"
             style={{ position: "fixed", right: 24, bottom: 24, zIndex: 1000, width: 400, maxWidth: "calc(100vw - 48px)", boxShadow: "0 6px 16px rgba(0, 0, 0, 0.2)" }}
         >
             <Flex vertical gap="small">
@@ -61,7 +61,7 @@ const JarDownloadPrompt = () => {
                 {queued.map(item => (
                     <Flex key={`queued-${item.version}@${item.mapping}`} justify="space-between" gap="middle">
                         <JarName version={item.version} mapping={item.mapping} />
-                        <Typography.Text type="secondary" style={statusStyle}>Queued</Typography.Text>
+                        <Typography.Text type="secondary" style={statusStyle}>排队中</Typography.Text>
                     </Flex>
                 ))}
                 {pending.map(item => (
@@ -70,11 +70,11 @@ const JarDownloadPrompt = () => {
                         <Button
                             type="primary"
                             icon={<DownloadOutlined />}
-                            aria-label={`Download Minecraft ${item.version}`}
+                            aria-label={`下载 Minecraft ${item.version}`}
                             style={{ flexShrink: 0 }}
                             onClick={() => approveJarDownload(item.key)}
                         >
-                            Download
+                            下载
                         </Button>
                     </Flex>
                 ))}

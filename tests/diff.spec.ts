@@ -10,9 +10,9 @@ test.describe('Diff View', () => {
         await page.goto('/');
         await waitForBlockingModalToClose(page);
 
-        await page.getByRole('button', { name: 'Compare' }).click();
+        await page.getByRole('button', { name: '对比' }).click();
 
-        await expect(page.getByText('Select a file')).toBeVisible();
+        await expect(page.getByText('请选择一个文件')).toBeVisible();
 
         await selectMinecraftVersion(page, '26.1-mock-1', 0);
 
@@ -21,7 +21,7 @@ test.describe('Diff View', () => {
         const fileList = page.locator('.diff-file-list');
         await expect(fileList.locator('.diff-file-row').first()).toBeVisible();
 
-        const searchInput = page.locator('input[placeholder="Search"]');
+        const searchInput = page.locator('input[placeholder="搜索"]');
         await searchInput.fill('LevelRenderer');
 
         const firstFileRow = fileList.locator('.diff-file-row').first();
@@ -31,7 +31,7 @@ test.describe('Diff View', () => {
         await page.waitForTimeout(500);
         await expect(firstFileRow).toHaveClass(/diff-file-row-selected/);
 
-        const decompilingMessage = page.getByText('Decompiling...');
+        const decompilingMessage = page.getByText('反编译中...');
         await expect(decompilingMessage).toBeHidden();
 
         const editor = page.locator('.monaco-diff-editor');
@@ -42,10 +42,10 @@ test.describe('Diff View', () => {
     test('Selects the latest two snapshots from the swap button menu', async ({ page }) => {
         await page.goto('/');
         await waitForBlockingModalToClose(page);
-        await page.getByRole('button', { name: 'Compare' }).click();
+        await page.getByRole('button', { name: '对比' }).click();
 
-        await page.getByRole('button', { name: 'Swap versions' }).click({ button: 'right' });
-        await page.getByRole('menuitem', { name: 'Compare last two snapshots' }).click();
+        await page.getByRole('button', { name: '交换版本' }).click({ button: 'right' });
+        await page.getByRole('menuitem', { name: '对比最近两个快照' }).click();
 
         const selectors = page.locator('.diff-sidebar-panel button:has(.anticon-down)');
         await expect(selectors.nth(0)).toContainText('26.1-mock-2');

@@ -99,21 +99,21 @@ export function createHoverProvider(
                 switch (token.type) {
                     case 'class':
                         contents.push({
-                            value: `**Type**\n\n\`\`\`java\n${formattedClassName}\n\`\`\``
+                            value: `**类型**\n\n\`\`\`java\n${formattedClassName}\n\`\`\``
                         });
                         break;
 
                     case 'field':
                         const fieldType = formatDescriptor(token.descriptor);
                         contents.push({
-                            value: `**Field**\n\n\`\`\`java\n${fieldType} ${token.name}\n\`\`\`\n\n**Declaring class:** \`${formattedClassName}\``
+                            value: `**字段**\n\n\`\`\`java\n${fieldType} ${token.name}\n\`\`\`\n\n**声明类：** \`${formattedClassName}\``
                         });
                         break;
 
                     case 'method':
                         const signature = formatDescriptor(token.descriptor);
                         contents.push({
-                            value: `**Method**\n\n\`\`\`java\n${token.name}${signature}\n\`\`\`\n\n**Declaring class:** \`${formattedClassName}\``
+                            value: `**方法**\n\n\`\`\`java\n${token.name}${signature}\n\`\`\`\n\n**声明类：** \`${formattedClassName}\``
                         });
                         break;
 
@@ -156,29 +156,29 @@ export function createHoverProvider(
             const { value } = literal;
 
             // Build hover content
-            let hoverText = `**Integer Literal**\n\n`;
-            hoverText += `**Decimal:** \`${value}\`\n\n`;
+            let hoverText = `**整数字面量**\n\n`;
+            hoverText += `**十进制：** \`${value}\`\n\n`;
 
             // Show hex representation
             if (value >= 0) {
-                hoverText += `**Hex:** \`0x${value.toString(16).toUpperCase()}\`\n\n`;
+                hoverText += `**十六进制：** \`0x${value.toString(16).toUpperCase()}\`\n\n`;
             } else {
                 // For negative numbers, show both signed and unsigned interpretations
                 const unsigned = value >>> 0; // Convert to unsigned 32-bit
-                hoverText += `**Hex (signed):** \`-0x${(-value).toString(16).toUpperCase()}\`\n\n`;
-                hoverText += `**Hex (unsigned 32-bit):** \`0x${unsigned.toString(16).toUpperCase()}\`\n\n`;
+                hoverText += `**十六进制（有符号）：** \`-0x${(-value).toString(16).toUpperCase()}\`\n\n`;
+                hoverText += `**十六进制（无符号 32 位）：** \`0x${unsigned.toString(16).toUpperCase()}\`\n\n`;
             }
 
             // Show color preview for values that could be colors
             // Typically ARGB format in Java, show if value fits in 32 bits
             if (value >= 0 && value <= 0xFFFFFFFF) {
                 const rgba = intToRGBA(value);
-                hoverText += `**Color (ARGB):** ${formatColorPreview(rgba)}`;
+                hoverText += `**颜色（ARGB）：** ${formatColorPreview(rgba)}`;
             } else if (value < 0 && value >= -0x80000000) {
                 // Negative values as unsigned 32-bit
                 const unsigned = value >>> 0;
                 const rgba = intToRGBA(unsigned);
-                hoverText += `**Color (ARGB):** ${formatColorPreview(rgba)}`;
+                hoverText += `**颜色（ARGB）：** ${formatColorPreview(rgba)}`;
             }
 
             contents.push({

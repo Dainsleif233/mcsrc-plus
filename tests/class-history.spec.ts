@@ -7,12 +7,12 @@ test('opens class history and loads the version list', async ({ page }) => {
     await waitForDecompiledContent(page, 'enum ChatFormatting');
     await page.locator('.class-history-glyph').click();
 
-    const popup = page.getByRole('dialog', { name: 'Class history', exact: true });
+    const popup = page.getByRole('dialog', { name: '类历史', exact: true });
     await expect(popup).toBeVisible();
-    const currentVersion = popup.getByRole('button', { name: '26.1-mock-3, current version' });
+    const currentVersion = popup.getByRole('button', { name: '26.1-mock-3，当前版本' });
     await expect(currentVersion).toBeDisabled();
-    await expect(currentVersion).toContainText('Changed');
-    await expect(popup.getByRole('button', { name: 'Compare 26.1-mock-3 with 26.1-mock-2' })).toBeVisible();
-    await popup.getByRole('button', { name: 'Close class history' }).click();
+    await expect(currentVersion).toContainText('已变更');
+    await expect(popup.getByRole('button', { name: '对比 26.1-mock-3 与 26.1-mock-2' })).toBeVisible();
+    await popup.getByRole('button', { name: '关闭类历史' }).click();
     await expect(popup).toBeHidden();
 });
