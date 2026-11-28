@@ -171,3 +171,16 @@ html, body, #root {
   background: var(--ant-color-primary-bg);
   color: var(--ant-color-primary-text);
 }
+
+.patch-export-list {
+  max-height: min(360px, calc(100vh - 360px));
+  overflow-y: auto;
+}
+
+.patch-export-row {
+  padding: 2px 4px;
+}
+
+.patch-export-name {
+  word-break: break-all;
+}

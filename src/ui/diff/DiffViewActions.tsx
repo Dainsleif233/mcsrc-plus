@@ -15,6 +15,7 @@ import {bytecode, sortDiff, unifiedDiff} from "../../logic/Settings";
 import { selectedFile } from "../../logic/State";
 import { openCodeTab } from "../../logic/tabs";
 import { useObservable } from "../../utils/UseObservable";
+import { DiffPatchExportButton } from "./DiffPatchExport";
 import {
     jumpWithinCurrentFile,
     pendingDiffJump,
@@ -98,6 +99,7 @@ export const DiffViewModeButtons = () => {
                     style={hasNoLineChanges ? noLineChangesBytecodeStyle : undefined}
                 />
             </Tooltip>
+            <DiffPatchExportButton />
         </>
     );
 };
