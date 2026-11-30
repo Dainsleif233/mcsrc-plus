@@ -13,7 +13,7 @@ import { focusSearchEvent } from "../logic/Keybinds";
 import { Fragment, useEffect, useRef, type JSX } from "react";
 import { searchQuery, referencesQuery, searchType } from "../logic/State";
 import { ClassIcon, FieldIcon, MethodIcon } from "./intellij-icons";
-import { SEARCH_HISTORY_TARGET, setSearchHistoryForm } from "./SearchHistory";
+import { SEARCH_HISTORY_TARGET, rememberSearchQuery, setSearchHistoryForm } from "./SearchHistory";
 
 const searchTypeLabels: Record<string, string> = {
     classes: "类",
@@ -106,6 +106,9 @@ const SideBar = () => {
                             placeholder={`搜索${searchTypeLabels[currentSearchType] ?? currentSearchType}`}
                             allowClear
                             onChange={onChange}
+                            // The type select next to it is a second field, so the browser
+                            // won't submit the form on Enter by itself.
+                            onPressEnter={rememberSearchQuery}
                         />
                         <Select
                             aria-label="搜索类型"
