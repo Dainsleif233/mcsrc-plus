@@ -7,6 +7,7 @@ import { referencesQuery } from "../logic/State";
 import { dottedClassNameFromClassName, outerClassFilePath, toClassFilePath, toClassName, withoutClassExtension, type ClassName } from "../utils/Names";
 import { requestTokenJump } from "./CodeExtensions";
 import type { ReferenceKey } from "../workers/jar-index/types";
+import { rememberSearchQuery } from "./SearchHistory";
 
 type MemberType = "class" | "field" | "method";
 
@@ -116,6 +117,7 @@ function getResultClassFilePath(item: SearchResult) {
 }
 
 function openSearchResult(item: SearchResult) {
+    rememberSearchQuery();
     const classFilePath = getResultClassFilePath(item);
 
     if (item.type !== "classes") {

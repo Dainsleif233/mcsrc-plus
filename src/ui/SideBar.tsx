@@ -13,6 +13,7 @@ import { focusSearchEvent } from "../logic/Keybinds";
 import { Fragment, useEffect, useRef, type JSX } from "react";
 import { searchQuery, referencesQuery, searchType } from "../logic/State";
 import { ClassIcon, FieldIcon, MethodIcon } from "./intellij-icons";
+import { SEARCH_HISTORY_TARGET, setSearchHistoryForm } from "./SearchHistory";
 
 const searchTypeLabels: Record<string, string> = {
     classes: "类",
@@ -85,35 +86,50 @@ const SideBar = () => {
                     >包含方法层级</Checkbox>}
                 </>
             ) : (
-                <Space.Compact block>
-                    <Input
-                        ref={searchRef}
-                        type="search"
-                        placeholder={`搜索${searchTypeLabels[currentSearchType] ?? currentSearchType}`}
-                        allowClear
-                        onChange={onChange}
-                    />
-                    <Select
-                        aria-label="搜索类型"
-                        title={`搜索类型：${searchTypeLabels[currentSearchType] ?? currentSearchType}`}
-                        value={currentSearchType}
-                        options={searchTypeMenuItems}
-                        // use the label and not the suffix to have the icon
-                        // be dimmed as well when the popup is open
-                        labelRender={({ label }) =>
-                            <Space.Compact block>
-                                {label}
-                                <CaretDownOutlined style={{ marginLeft: 4, color: "var(--ant-color-text)" }} />
-                            </Space.Compact>
-                        }
-                        suffix={<></>}
-                        styles={{ content: { marginRight: 0 } }}
-                        onChange={value => searchType.next(value)}
-                        popupMatchSelectWidth={112}
-                        style={{ padding: "4px 7px", backgroundColor: "var(--ant-color-fill-alter)" }}
-                    />
-                </Space.Compact>
+                <form
+                    ref={setSearchHistoryForm}
+                    action="about:blank"
+                    method="get"
+                    target={SEARCH_HISTORY_TARGET}
+                    autoComplete="on"
+                    onSubmit={e => {
+                        const input = e.currentTarget.querySelector("input[name]") as HTMLInputElement | null;
+                        if (!input?.value.trim()) e.preventDefault();
+                    }}
+                >
+                    <Space.Compact block>
+                        <Input
+                            ref={searchRef}
+                            type="search"
+                            name={`mcsrc-search-${currentSearchType}`}
+                            autoComplete="on"
+                            placeholder={`搜索${searchTypeLabels[currentSearchType] ?? currentSearchType}`}
+                            allowClear
+                            onChange={onChange}
+                        />
+                        <Select
+                            aria-label="搜索类型"
+                            title={`搜索类型：${searchTypeLabels[currentSearchType] ?? currentSearchType}`}
+                            value={currentSearchType}
+                            options={searchTypeMenuItems}
+                            // use the label and not the suffix to have the icon
+                            // be dimmed as well when the popup is open
+                            labelRender={({ label }) =>
+                                <Space.Compact block>
+                                    {label}
+                                    <CaretDownOutlined style={{ marginLeft: 4, color: "var(--ant-color-text)" }} />
+                                </Space.Compact>
+                            }
+                            suffix={<></>}
+                            styles={{ content: { marginRight: 0 } }}
+                            onChange={value => searchType.next(value)}
+                            popupMatchSelectWidth={112}
+                            style={{ padding: "4px 7px", backgroundColor: "var(--ant-color-fill-alter)" }}
+                        />
+                    </Space.Compact>
+                </form>
             )}
+            <iframe name={SEARCH_HISTORY_TARGET} title="搜索历史" hidden />
             <Divider size="small" />
             <div style={{ flexGrow: 1, overflowY: "auto" }}>
                 {currentReferenceQuery
