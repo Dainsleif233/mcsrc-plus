@@ -57,18 +57,23 @@ export class RemapWorker {
     /** Inflated class bytes kept from the index pass, so the remap pass does not inflate them again. */
     #classBytes = new Map<ClassFilePath, Uint8Array>();
 
-    async getRemapper(): Promise<Remapper> {
-        if (!this.#remapper) {
+    #remapperLoad: Promise<Remapper> | null = null;
+
+    /** Loads the module once, even when several calls (loadMappings and the index pass) start together. */
+    getRemapper(): Promise<Remapper> {
+        this.#remapperLoad ??= (async () => {
             try {
                 const teavm = await load(indexerWasm);
-                this.#remapper = teavm.exports as Remapper;
+                return teavm.exports as Remapper;
             } catch (e) {
                 console.warn("Failed to load WASM module (non-compliant browser?), falling back to JS implementation", e);
-                this.#remapper = await import("../../../java/build/generated/teavm/js/mcsrc.js") as unknown as Remapper;
+                return await import("../../../java/build/generated/teavm/js/mcsrc.js") as unknown as Remapper;
             }
-        }
-
-        return this.#remapper;
+        })().then(remapper => {
+            this.#remapper = remapper;
+            return remapper;
+        });
+        return this.#remapperLoad;
     }
 
     /**
@@ -85,6 +90,7 @@ export class RemapWorker {
     dispose(): void {
         this.#remapper?.clearRemapperState();
         this.#remapper = null;
+        this.#remapperLoad = null;
         this.#mappingsLoaded = false;
         this.#classBytes.clear();
     }
