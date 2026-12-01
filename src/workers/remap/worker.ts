@@ -7,8 +7,6 @@ import type { ClassFilePath } from "../../utils/Names";
 import { crc32 } from "./crc32";
 import type { ZipEntryData } from "./zip";
 
-const COMPRESS_REMAPPED_CLASSES = false;
-
 export interface RemapClassJob {
     sourcePath: ClassFilePath;
     targetPath: ClassFilePath;
@@ -43,6 +41,11 @@ export interface RemapIndex {
     memberData: string[];
 }
 
+export interface RemapIndexResult extends RemapIndex {
+    /** The classes this worker read, when it keeps their bytes for remapClasses (see buildRemapIndex). */
+    keptPaths?: ClassFilePath[];
+}
+
 export interface RemapWorkerBatchResult {
     entries: RemapWorkerResult[];
     stats: RemapWorkerStats;
@@ -50,6 +53,9 @@ export interface RemapWorkerBatchResult {
 
 export class RemapWorker {
     #remapper: Remapper | null = null;
+    #mappingsLoaded = false;
+    /** Inflated class bytes kept from the index pass, so the remap pass does not inflate them again. */
+    #classBytes = new Map<ClassFilePath, Uint8Array>();
 
     async getRemapper(): Promise<Remapper> {
         if (!this.#remapper) {
@@ -65,15 +71,22 @@ export class RemapWorker {
         return this.#remapper;
     }
 
-    async getObfToDeobf(mappingsBlob: Blob, mappings: MappingsInfo): Promise<Map<string, string>> {
+    /**
+     * Parses the mappings once; they stay loaded for remapClasses (the index pass does not touch them).
+     * Returns obfuscated -> named class names when asked, which only one worker needs to do.
+     */
+    async loadMappings(mappingsBlob: Blob, mappings: MappingsInfo, classMap: boolean): Promise<Map<string, string> | undefined> {
         const remapper = await this.getRemapper();
         remapper.loadMappings(await mappingsBlob.arrayBuffer(), mappings.format, mappings.sourceNamespace, mappings.targetNamespace);
-        return remapper.getObfToDeobf();
+        this.#mappingsLoaded = true;
+        return classMap ? remapper.getObfToDeobf() : undefined;
     }
 
     dispose(): void {
         this.#remapper?.clearRemapperState();
         this.#remapper = null;
+        this.#mappingsLoaded = false;
+        this.#classBytes.clear();
     }
 
     async buildRemapIndex(
@@ -82,14 +95,17 @@ export class RemapWorker {
         sourcePaths: ClassFilePath[],
         stateBuffer: SharedArrayBuffer,
         batchSize: number,
+        keepBytes: boolean,
         logger?: (count: number) => Promise<void> | void,
-    ): Promise<RemapIndex> {
+    ): Promise<RemapIndexResult> {
         const remapper = await this.getRemapper();
         const jar = await openJar(jarName, jarBlob);
         const state = new Uint32Array(stateBuffer);
         const logPromises: Promise<void>[] = [];
+        const keptPaths: ClassFilePath[] = [];
 
         remapper.clearIndex();
+        this.#classBytes.clear();
 
         while (true) {
             const start = Atomics.add(state, 0, batchSize);
@@ -108,7 +124,12 @@ export class RemapWorker {
                     continue;
                 }
 
-                remapper.indexRemapData(toArrayBuffer(await entry.bytes()));
+                const bytes = await entry.bytes();
+                remapper.indexRemapData(toArrayBuffer(bytes));
+                if (keepBytes) {
+                    this.#classBytes.set(sourcePath, bytes);
+                    keptPaths.push(sourcePath);
+                }
                 completed++;
             }
 
@@ -119,9 +140,10 @@ export class RemapWorker {
 
         await Promise.all(logPromises);
 
-        const index = {
+        const index: RemapIndexResult = {
             classData: remapper.getClassData(),
             memberData: remapper.getMemberData(),
+            keptPaths: keepBytes ? keptPaths : undefined,
         };
 
         remapper.clearIndex();
@@ -131,12 +153,11 @@ export class RemapWorker {
     async remapClasses(
         jarName: string,
         jarBlob: Blob,
-        mappingsBlob: Blob,
-        mappings: MappingsInfo,
         remapIndex: RemapIndex,
         jobs: RemapClassJob[],
         stateBuffer: SharedArrayBuffer,
         batchSize: number,
+        compress: boolean,
         logger?: (count: number) => Promise<void> | void,
     ): Promise<RemapWorkerBatchResult> {
         const remapper = await this.getRemapper();
@@ -155,8 +176,10 @@ export class RemapWorker {
         };
 
         try {
+            if (!this.#mappingsLoaded) {
+                throw new Error("Mappings must be loaded before remapping");
+            }
             let time = performance.now();
-            remapper.loadMappings(await mappingsBlob.arrayBuffer(), mappings.format, mappings.sourceNamespace, mappings.targetNamespace);
             remapper.loadRemapIndex(remapIndex.classData, remapIndex.memberData);
             remapIndex.classData.length = 0;
             remapIndex.memberData.length = 0;
@@ -179,15 +202,19 @@ export class RemapWorker {
 
                 for (let i = start; i < end; i++) {
                     const job = jobs[i];
-                    const entry = jar.entries[job.sourcePath];
-                    if (!entry) {
-                        console.warn(`Class entry not found during remap: ${job.sourcePath}`);
-                        completed++;
-                        continue;
-                    }
-
                     time = performance.now();
-                    const classBytes = await entry.bytes();
+                    let classBytes = this.#classBytes.get(job.sourcePath);
+                    if (classBytes) {
+                        this.#classBytes.delete(job.sourcePath);
+                    } else {
+                        const entry = jar.entries[job.sourcePath];
+                        if (!entry) {
+                            console.warn(`Class entry not found during remap: ${job.sourcePath}`);
+                            completed++;
+                            continue;
+                        }
+                        classBytes = await entry.bytes();
+                    }
                     stats.readMs += performance.now() - time;
 
                     time = performance.now();
@@ -199,7 +226,7 @@ export class RemapWorker {
                     stats.crcMs += performance.now() - time;
 
                     time = performance.now();
-                    const outputBytes = await encodeClass(remappedBytes);
+                    const outputBytes = await encodeClass(remappedBytes, compress);
                     stats.compressMs += performance.now() - time;
 
                     results.push({
@@ -226,15 +253,19 @@ export class RemapWorker {
             }
 
             await Promise.all(logPromises);
-            return { entries: results, stats };
+            // Hand the bytes over instead of copying them back to the page.
+            const result: RemapWorkerBatchResult = { entries: results, stats };
+            return Comlink.transfer(result, results.map(entry => entry.bytes.buffer));
         } finally {
             remapper.clearRemapperState();
+            this.#mappingsLoaded = false;
+            this.#classBytes.clear();
         }
     }
 }
 
-async function encodeClass(bytes: Uint8Array<ArrayBuffer>): Promise<{ bytes: Uint8Array<ArrayBuffer>, compressionMethod: 0 | 8; }> {
-    if (!COMPRESS_REMAPPED_CLASSES || typeof CompressionStream !== "function") {
+async function encodeClass(bytes: Uint8Array<ArrayBuffer>, compress: boolean): Promise<{ bytes: Uint8Array<ArrayBuffer>, compressionMethod: 0 | 8; }> {
+    if (!compress || typeof CompressionStream !== "function") {
         return { bytes, compressionMethod: 0 };
     }
 

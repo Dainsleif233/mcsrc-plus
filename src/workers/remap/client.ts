@@ -2,7 +2,8 @@ import * as Comlink from "comlink";
 import { openJar } from "../../utils/Jar";
 import { classNameFromClassFilePath, isClassFilePath, toClassFilePath } from "../../utils/Names";
 import { writeZip } from "./zip";
-import type { MappingsInfo, RemapClassJob, RemapWorker, RemapWorkerResult, RemapWorkerStats } from "./worker";
+import type { MappingsInfo, RemapClassJob, RemapIndexResult, RemapWorker, RemapWorkerResult, RemapWorkerStats } from "./worker";
+import type { ClassFilePath } from "../../utils/Names";
 import type { LoadedMappings } from "../../logic/mappings/MappingSets";
 
 const batchSize = 8;
@@ -16,12 +17,22 @@ function createWorker() {
     };
 }
 
+export interface RemapOptions {
+    /** Keep the classes inflated by the index pass for the remap pass (more memory, less work). */
+    reuseDecompressedClasses?: boolean;
+    /** Deflate the remapped classes (smaller cached jar, slower to write and read). */
+    compress?: boolean;
+}
+
 export async function remapMinecraftJar(
     version: string,
     jarBlob: Blob,
     mappings: LoadedMappings,
     onProgress?: (percent: number) => void,
+    options: RemapOptions = {},
 ): Promise<Blob> {
+    const reuse = options.reuseDecompressedClasses ?? false;
+    const compress = options.compress ?? false;
     const mappingsBlob = mappings.blob;
     const mappingsInfo: MappingsInfo = {
         format: mappings.format,
@@ -34,15 +45,16 @@ export async function remapMinecraftJar(
 
     try {
         const jar = await openJar(version, jarBlob);
-        const classMapStartTime = performance.now();
-        const obfToDeobf = await workers[0].c.getObfToDeobf(mappingsBlob, mappingsInfo);
-        const classMapLoadMs = performance.now() - classMapStartTime;
         const classPaths = Object.keys(jar.entries).filter(isClassFilePath);
-        const jobs = createRemapJobs(classPaths, obfToDeobf);
-
-        if (jobs.length === 0) {
+        if (classPaths.length === 0) {
             return writeZip([]);
         }
+
+        // Every worker parses the mappings once, alongside the index pass; they stay loaded for the
+        // remap pass. Only the first one also reports the class names.
+        const classMapStartTime = performance.now();
+        const mappingLoads = workers.map((worker, i) => worker.c.loadMappings(mappingsBlob, mappingsInfo, i === 0));
+        mappingLoads.forEach(load => load.catch(() => undefined));
 
         onProgress?.(0);
 
@@ -58,11 +70,19 @@ export async function remapMinecraftJar(
 
         const remapIndexStartTime = performance.now();
         const remapIndexResults = await Promise.all(workers.map(worker =>
-            worker.c.buildRemapIndex(version, jarBlob, classPaths, stateBuffer, batchSize, indexLogger)
+            worker.c.buildRemapIndex(version, jarBlob, classPaths, stateBuffer, batchSize, reuse, indexLogger)
         ));
+        const remapIndexMs = performance.now() - remapIndexStartTime;
+        const obfToDeobf = (await Promise.all(mappingLoads))[0] ?? new Map<string, string>();
+        const classMapLoadMs = performance.now() - classMapStartTime;
+        const jobs = createRemapJobs(classPaths, obfToDeobf);
+        const workerJobs = reuse ? splitJobsByOwner(jobs, remapIndexResults) : null;
         const remapIndex = mergeRemapIndexes(remapIndexResults);
         clearRemapIndexes(remapIndexResults);
-        const remapIndexMs = performance.now() - remapIndexStartTime;
+
+        if (jobs.length === 0) {
+            return writeZip([]);
+        }
 
         onProgress?.(50);
 
@@ -79,8 +99,10 @@ export async function remapMinecraftJar(
         let workerResults;
 
         try {
-            workerResults = await Promise.all(workers.map(worker =>
-                worker.c.remapClasses(version, jarBlob, mappingsBlob, mappingsInfo, remapIndex, jobs, stateBuffer, batchSize, remapLogger)
+            workerResults = await Promise.all(workers.map((worker, i) => workerJobs
+                // Each worker remaps the classes it already holds, with its own counter.
+                ? worker.c.remapClasses(version, jarBlob, remapIndex, workerJobs[i], new SharedArrayBuffer(Uint32Array.BYTES_PER_ELEMENT), batchSize, compress, remapLogger)
+                : worker.c.remapClasses(version, jarBlob, remapIndex, jobs, stateBuffer, batchSize, compress, remapLogger)
             ));
         } finally {
             remapIndex.classData.length = 0;
@@ -144,6 +166,17 @@ function createRemapJobs(paths: string[], obfToDeobf: Map<string, string>): Rema
     }
 
     return jobs;
+}
+
+/** Gives each remap job to the worker that kept its class bytes from the index pass. */
+function splitJobsByOwner(jobs: RemapClassJob[], indexes: RemapIndexResult[]): RemapClassJob[][] {
+    const owner = new Map<ClassFilePath, number>();
+    indexes.forEach((index, i) => index.keptPaths?.forEach(path => owner.set(path, i)));
+    const split: RemapClassJob[][] = indexes.map(() => []);
+    for (const job of jobs) {
+        split[owner.get(job.sourcePath) ?? 0].push(job);
+    }
+    return split;
 }
 
 function mergeRemapIndexes(indexes: { classData: string[], memberData: string[] }[]): { classData: string[], memberData: string[] } {

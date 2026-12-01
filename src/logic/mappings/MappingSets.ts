@@ -51,6 +51,12 @@ export interface MappingSet {
     description: string;
     /** Whether this set has mappings for the version. May lazily download availability lists. */
     isAvailable(version: MappingVersion): Promise<boolean>;
+    /**
+     * The identity load() would report, worked out from availability lists and the version manifest
+     * alone (no mapping download), so a cached remapped jar can be found before anything is fetched.
+     * Resolves to null for the "none" set.
+     */
+    identify(version: MappingVersion, context: MappingLoadContext): Promise<string | null>;
     /** Downloads and prepares the mappings; resolves to null for the "none" set. */
     load(version: MappingVersion, context: MappingLoadContext): Promise<LoadedMappings | null>;
 }
@@ -181,9 +187,72 @@ function memoized<T>(key: string, load: () => Promise<T>): Promise<T> {
     return promise;
 }
 
+const METADATA_CACHE_NAME = "mcsrc-metadata-v1";
+const freshTexts = new Map<string, Promise<string>>();
+
+async function openMetadataCache(): Promise<Cache | undefined> {
+    const cacheStorage = (globalThis as { caches?: CacheStorage }).caches;
+    return cacheStorage ? cacheStorage.open(METADATA_CACHE_NAME).catch(() => undefined) : undefined;
+}
+
+/** Downloads a list once per session and stores it for the next one. */
+function fetchFreshText(url: string): Promise<string> {
+    let promise = freshTexts.get(url);
+    if (!promise) {
+        promise = (async () => {
+            const text = await fetchText(url);
+            const cache = await openMetadataCache();
+            await cache?.put(url, new Response(text)).catch(() => undefined);
+            return text;
+        })();
+        freshTexts.set(url, promise);
+        promise.catch(() => freshTexts.delete(url));
+    }
+    return promise;
+}
+
+/**
+ * A list (maven-metadata.xml, meta builds) as stored by the previous session, refreshed in the
+ * background; the network copy when nothing is stored. Callers that miss an entry in a stored list
+ * look again in the fresh copy (see lookupList), so a newly published version is never missed.
+ */
+async function storedOrFreshText(url: string): Promise<{ text: string; stale: boolean }> {
+    const cache = await openMetadataCache();
+    const stored = await cache?.match(url).then(response => response?.text()).catch(() => undefined);
+    if (stored !== undefined) {
+        fetchFreshText(url).catch(error => console.warn(`Failed to refresh ${url}`, error));
+        return { text: stored, stale: true };
+    }
+    return { text: await fetchFreshText(url), stale: false };
+}
+
+interface ListSource<T> {
+    stored: () => Promise<{ value: T; stale: boolean }>;
+    fresh: () => Promise<T>;
+}
+
+function cachedList<T>(key: string, url: string, parse: (text: string) => T): ListSource<T> {
+    return {
+        stored: () => memoized(`stored:${key}`, async () => {
+            const { text, stale } = await storedOrFreshText(url);
+            return { value: parse(text), stale };
+        }),
+        fresh: () => memoized(`fresh:${key}`, async () => parse(await fetchFreshText(url))),
+    };
+}
+
+/** Looks an entry up in the stored list, and in the fresh one when the stored list lacks it. */
+async function lookupList<T, R>(source: ListSource<T>, find: (list: T) => R | null | undefined): Promise<R | undefined> {
+    const { value, stale } = await source.stored();
+    const found = find(value);
+    if (found != null || !stale) return found ?? undefined;
+    return find(await source.fresh()) ?? undefined;
+}
+
 /** Only used by tests. */
 export function clearMappingListCache() {
     listCache.clear();
+    freshTexts.clear();
 }
 
 /** fetch(), but a network failure ("Failed to fetch") says which address could not be reached. */
@@ -193,14 +262,6 @@ async function fetchOrDescribe(url: string): Promise<Response> {
     } catch (error) {
         throw new Error(`无法连接 ${url}（${error instanceof Error ? error.message : String(error)}）`, { cause: error });
     }
-}
-
-async function fetchJson<T>(url: string): Promise<T> {
-    const response = await fetchOrDescribe(url);
-    if (!response.ok) {
-        throw new Error(`Failed to fetch ${url}: HTTP ${response.status}`);
-    }
-    return response.json() as Promise<T>;
 }
 
 async function fetchText(url: string): Promise<string> {
@@ -234,9 +295,9 @@ export function parseMavenMetadataVersions(xml: string): string[] {
     return Array.from(xml.matchAll(/<version>([^<]+)<\/version>/g), match => match[1].trim());
 }
 
-function fetchMavenVersions(artifactUrl: string): Promise<string[]> {
-    return memoized(`${artifactUrl}/maven-metadata.xml`,
-        async () => parseMavenMetadataVersions(await fetchText(`${artifactUrl}/maven-metadata.xml`)));
+function mavenVersions(artifactUrl: string): ListSource<string[]> {
+    const url = `${artifactUrl}/maven-metadata.xml`;
+    return cachedList(url, url, parseMavenMetadataVersions);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -259,8 +320,8 @@ export function latestBuildsByGameVersion(builds: MetaBuild[]): Map<string, stri
     return new Map(Array.from(best, ([gameVersion, build]) => [gameVersion, build.version]));
 }
 
-function metaBuilds(url: string): Promise<Map<string, string>> {
-    return memoized(url, async () => latestBuildsByGameVersion(await fetchJson<MetaBuild[]>(url)));
+function metaBuilds(url: string): ListSource<Map<string, string>> {
+    return cachedList(url, url, text => latestBuildsByGameVersion(JSON.parse(text) as MetaBuild[]));
 }
 
 /** Reads the namespaces from the header of a Tiny v1 file ("v1\tofficial\tintermediary\tnamed"). */
@@ -300,12 +361,7 @@ export function filterLegacyMcpVersions(versions: string[]): string[] {
     return versions.filter(v => !v.endsWith("-fixed"));
 }
 
-async function srgSources(): Promise<Map<string, SrgSource>> {
-    return memoized("srg-sources", async () => {
-        const [config, legacy] = await Promise.all([
-            fetchMavenVersions(`${FORGE_MCP_MAVEN_URL}/mcp_config`),
-            fetchMavenVersions(`${FORGE_MCP_MAVEN_URL}/mcp`),
-        ]);
+function buildSrgSources(config: string[], legacy: string[]): Map<string, SrgSource> {
         const sources = new Map<string, SrgSource>();
         for (const v of filterMcpConfigVersions(config)) {
             sources.set(v, { kind: "mcp_config", version: v });
@@ -315,8 +371,25 @@ async function srgSources(): Promise<Map<string, SrgSource>> {
             sources.set(v, { kind: "mcp", version: v });
         }
         return sources;
-    });
 }
+
+function combinedList<A, B, T>(key: string, a: ListSource<A>, b: ListSource<B>, combine: (a: A, b: B) => T): ListSource<T> {
+    return {
+        stored: () => memoized(`stored:${key}`, async () => {
+            const [x, y] = await Promise.all([a.stored(), b.stored()]);
+            return { value: combine(x.value, y.value), stale: x.stale || y.stale };
+        }),
+        fresh: () => memoized(`fresh:${key}`, async () => {
+            const [x, y] = await Promise.all([a.fresh(), b.fresh()]);
+            return combine(x, y);
+        }),
+    };
+}
+
+const srgSources = combinedList("srg-sources",
+    mavenVersions(`${FORGE_MCP_MAVEN_URL}/mcp_config`),
+    mavenVersions(`${FORGE_MCP_MAVEN_URL}/mcp`),
+    buildSrgSources);
 
 export interface McpNamesSource {
     channel: "stable" | "snapshot";
@@ -371,22 +444,16 @@ export function pickMcpNames(mcVersion: string, stable: McpNamesSource[], snapsh
         ?? newestSnapshot(snapshots.filter(s => minorLine(s.mcVersion) === line));
 }
 
-async function mcpNamesSources(): Promise<{ stable: McpNamesSource[]; snapshots: McpNamesSource[] }> {
-    return memoized("mcp-names-sources", async () => {
-        const [stable, snapshots] = await Promise.all([
-            fetchMavenVersions(`${FORGE_MCP_MAVEN_URL}/mcp_stable`),
-            fetchMavenVersions(`${FORGE_MCP_MAVEN_URL}/mcp_snapshot`),
-        ]);
-        return {
-            stable: stable.map(parseMcpStableVersion).filter(s => s !== null),
-            snapshots: snapshots.map(parseMcpSnapshotVersion).filter(s => s !== null),
-        };
-    });
-}
+const mcpNamesSources = combinedList("mcp-names-sources",
+    mavenVersions(`${FORGE_MCP_MAVEN_URL}/mcp_stable`),
+    mavenVersions(`${FORGE_MCP_MAVEN_URL}/mcp_snapshot`),
+    (stable, snapshots) => ({
+        stable: stable.map(parseMcpStableVersion).filter(s => s !== null),
+        snapshots: snapshots.map(parseMcpSnapshotVersion).filter(s => s !== null),
+    }));
 
 async function findMcpNames(mcVersion: string): Promise<McpNamesSource | null> {
-    const { stable, snapshots } = await mcpNamesSources();
-    return pickMcpNames(mcVersion, stable, snapshots);
+    return (await lookupList(mcpNamesSources, ({ stable, snapshots }) => pickMcpNames(mcVersion, stable, snapshots))) ?? null;
 }
 
 interface SrgFile {
@@ -395,15 +462,19 @@ interface SrgFile {
     identity: string;
 }
 
+function srgFileIdentity(source: SrgSource): string {
+    return source.kind === "mcp_config" ? `mcp_config-${source.version}` : `mcp-${source.version}-srg`;
+}
+
 async function loadSrgFile(source: SrgSource, fetchBlob: (url: string) => Promise<Blob>): Promise<SrgFile> {
     const v = encodeURIComponent(source.version);
     if (source.kind === "mcp_config") {
         const zip = await fetchBlob(`${FORGE_MCP_MAVEN_URL}/mcp_config/${v}/mcp_config-${v}.zip`);
-        return { text: await readZipEntryText(zip, "config/joined.tsrg"), format: "tsrg", identity: `mcp_config-${source.version}` };
+        return { text: await readZipEntryText(zip, "config/joined.tsrg"), format: "tsrg", identity: srgFileIdentity(source) };
     }
 
     const zip = await fetchBlob(`${FORGE_MCP_MAVEN_URL}/mcp/${v}/mcp-${v}-srg.zip`);
-    return { text: await readZipEntryText(zip, "joined.srg"), format: "srg", identity: `mcp-${source.version}-srg` };
+    return { text: await readZipEntryText(zip, "joined.srg"), format: "srg", identity: srgFileIdentity(source) };
 }
 
 /** Minimal CSV parser for MCP exports (quoted fields may contain commas, quotes and newlines). */
@@ -482,6 +553,7 @@ const noneSet: MappingSet = {
     label: "无映射",
     description: "JAR 中的原始名称（除非该版本发布时未混淆，否则为混淆名称）",
     isAvailable: async () => true,
+    identify: async () => null,
     load: async () => null,
 };
 
@@ -490,6 +562,13 @@ const mojmapSet: MappingSet = {
     label: "Mojang",
     description: "Mojang 官方映射（ProGuard），从 Mojang 下载",
     isAvailable: async version => hasMojangMappings(version),
+    async identify(version, context) {
+        const download = await context.mojangMappings?.();
+        if (!download) {
+            throw new Error(`No ${context.side} Mojang mappings for ${version.id}`);
+        }
+        return download.sha1 ?? download.url;
+    },
     async load(version, context) {
         const download = await context.mojangMappings?.();
         if (!download) {
@@ -517,7 +596,8 @@ function tinyMetaSet(options: {
 }): MappingSet {
     const findBuild = async (version: MappingVersion) => {
         if (isUnobfuscatedVersion(version)) return undefined;
-        return (await metaBuilds(options.metaUrl)).get(options.gameVersion(version));
+        const gameVersion = options.gameVersion(version);
+        return lookupList(metaBuilds(options.metaUrl), builds => builds.get(gameVersion));
     };
 
     return {
@@ -525,6 +605,13 @@ function tinyMetaSet(options: {
         label: options.label,
         description: options.description,
         isAvailable: async version => (await findBuild(version)) !== undefined,
+        async identify(version) {
+            const build = await findBuild(version);
+            if (!build) {
+                throw new Error(`No ${options.label} mappings for ${version.id}`);
+            }
+            return build;
+        },
         async load(version, context) {
             const build = await findBuild(version);
             if (!build) {
@@ -609,7 +696,15 @@ export function applyMojangClassNames(tsrgText: string, classes: Map<string, str
 
 async function findSrgSource(version: MappingVersion): Promise<SrgSource | undefined> {
     if (isUnobfuscatedVersion(version)) return undefined;
-    return (await srgSources()).get(version.id);
+    return lookupList(srgSources, sources => sources.get(version.id));
+}
+
+/** MCPConfig sets get Mojang class names where Mojang mappings exist (see applyMojangClassNames). */
+async function srgIdentity(source: SrgSource, context: MappingLoadContext): Promise<{ identity: string; mojang?: MojangMappingsDownload }> {
+    const identity = srgFileIdentity(source);
+    if (source.kind !== "mcp_config") return { identity };
+    const mojang = await context.mojangMappings?.();
+    return mojang ? { identity: `${identity}+mojang-classes-${mojang.sha1 ?? mojang.url}`, mojang } : { identity };
 }
 
 const srgSet: MappingSet = {
@@ -617,22 +712,24 @@ const srgSet: MappingSet = {
     label: "SRG",
     description: "Forge SRG ID（MCP / MCPConfig，Forge Development LLC），来自 maven.minecraftforge.net；1.17+ 的类名与 Forge 运行时一致，取自 Mojang 映射",
     isAvailable: async version => (await findSrgSource(version)) !== undefined,
+    async identify(version, context) {
+        const source = await findSrgSource(version);
+        if (!source) {
+            throw new Error(`No SRG mappings for ${version.id}`);
+        }
+        return (await srgIdentity(source, context)).identity;
+    },
     async load(version, context) {
         const source = await findSrgSource(version);
         if (!source) {
             throw new Error(`No SRG mappings for ${version.id}`);
         }
         const fetchBlob = context.fetchBlob ?? defaultFetchBlob;
-        const file = await loadSrgFile(source, fetchBlob);
+        const [file, { identity, mojang }] = await Promise.all([loadSrgFile(source, fetchBlob), srgIdentity(source, context)]);
         let text = file.text;
-        let identity = file.identity;
         TSRG2_SRG_CLASS_LINE.lastIndex = 0;
-        if (TSRG2_SRG_CLASS_LINE.test(text)) {
-            const mojang = await context.mojangMappings?.();
-            if (mojang) {
-                text = applyMojangClassNames(text, parseProguardClassNames(await (await fetchBlob(mojang.url)).text()));
-                identity += `+mojang-classes-${mojang.sha1 ?? mojang.url}`;
-            }
+        if (mojang && TSRG2_SRG_CLASS_LINE.test(text)) {
+            text = applyMojangClassNames(text, parseProguardClassNames(await (await fetchBlob(mojang.url)).text()));
         }
         return {
             mappingId: "srg",
@@ -657,6 +754,14 @@ const mcpSet: MappingSet = {
     label: "MCP",
     description: "基于 SRG 的 Mod Coder Pack 名称（类保留 SRG 名称），来自 maven.minecraftforge.net",
     isAvailable: async version => (await findMcp(version)) !== undefined,
+    async identify(version) {
+        const source = await findMcp(version);
+        if (!source) {
+            throw new Error(`No MCP mappings for ${version.id}`);
+        }
+        const channel = source.names.channel === "stable" ? "mcp_stable" : "mcp_snapshot";
+        return `${srgFileIdentity(source.srg)}+${channel}-${source.names.version}`;
+    },
     async load(version, context) {
         const source = await findMcp(version);
         if (!source) {

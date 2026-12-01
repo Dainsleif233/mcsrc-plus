@@ -185,6 +185,9 @@ export const focusSearch = new KeybindSetting('focus_search', 'Ctrl+ ');
 export const showStructure = new KeybindSetting('show_structure', 'Ctrl+F12');
 
 export const preferWasmDecompiler = new BooleanSetting('prefer_wasm_decompiler', true);
+export const persistStorage = new BooleanSetting('persist_storage', false);
+export const reuseDecompressedClasses = new BooleanSetting('reuse_decompressed_classes', false);
+export const compressRemappedJars = new BooleanSetting('compress_remapped_jars', false);
 preferWasmDecompiler.observable
     .pipe(distinctUntilChanged())
     .subscribe((v) => decompiler.setRuntime(v));

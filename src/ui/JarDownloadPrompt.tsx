@@ -10,6 +10,7 @@ import { useObservable } from "../utils/UseObservable";
 
 const stageLabels: Record<MinecraftLoadProgress["stage"], string> = {
     downloading: "下载中",
+    waiting: "等待重映射",
     remapping: "重映射中",
     opening: "打开中",
 };
@@ -30,14 +31,14 @@ const statusStyle = { flexShrink: 0, whiteSpace: "nowrap" } as const;
 
 /**
  * Minecraft jar downloads in one place: jars waiting for the user to press Download (unless automatic
- * downloads are on), the jar being downloaded, remapped or opened, and the ones queued after it.
+ * downloads are on), the jars being downloaded, remapped or opened, and the ones queued after them.
  */
 const JarDownloadPrompt = () => {
     const pending = useObservable(pendingJarDownloads) ?? [];
-    const progress = useObservable(displayedLoadProgress);
+    const loading = useObservable(displayedLoadProgress) ?? [];
     const queued = useObservable(queuedMinecraftJars) ?? [];
     const failed = useObservable(failedJarDownloads) ?? [];
-    if (pending.length === 0 && !progress && queued.length === 0 && failed.length === 0) return null;
+    if (pending.length === 0 && loading.length === 0 && queued.length === 0 && failed.length === 0) return null;
 
     return (
         <Card
@@ -46,8 +47,8 @@ const JarDownloadPrompt = () => {
             style={{ position: "fixed", right: 24, bottom: 24, zIndex: 1000, width: 400, maxWidth: "calc(100vw - 48px)", boxShadow: "0 6px 16px rgba(0, 0, 0, 0.2)" }}
         >
             <Flex vertical gap="small">
-                {progress && (
-                    <div role="status" aria-label={`${stageLabels[progress.stage]} Minecraft ${progress.version}`}>
+                {loading.map(progress => (
+                    <div key={`loading-${progress.version}@${progress.mapping}`} role="status" aria-label={`${stageLabels[progress.stage]} Minecraft ${progress.version}`}>
                         <Flex justify="space-between" gap="middle">
                             <JarName version={progress.version} mapping={progress.mapping} />
                             <Typography.Text type="secondary" style={statusStyle}>{stageLabels[progress.stage]}</Typography.Text>
@@ -59,7 +60,7 @@ const JarDownloadPrompt = () => {
                             styles={{ track: { transition: "none" } }}
                         />
                     </div>
-                )}
+                ))}
                 {queued.map(item => (
                     <Flex key={`queued-${item.version}@${item.mapping}`} justify="space-between" gap="middle">
                         <JarName version={item.version} mapping={item.mapping} />

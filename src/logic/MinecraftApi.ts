@@ -1,16 +1,16 @@
 import {
-    BehaviorSubject, catchError, combineLatest, concatMap, defer, distinctUntilChanged, EMPTY,
+    BehaviorSubject, catchError, combineLatest, defer, distinctUntilChanged, EMPTY, mergeMap,
     filter, finalize, from, map, Observable, shareReplay, Subject, switchMap, tap, type Subscriber
 } from "rxjs";
 import { fromFetch } from "rxjs/fetch";
-import { agreedEula, autoDownloadJars, downloadedJars } from "./Settings";
+import { agreedEula, autoDownloadJars, compressRemappedJars, downloadedJars, persistStorage, reuseDecompressedClasses } from "./Settings";
 import { consumeResponseWithProgress, HttpStreamReader, openJar, type Jar } from "../utils/Jar";
 import { read } from "@katana-project/zip";
 import { selectedMapping, selectedMinecraftVersion, type MappingRequest } from "./State";
 import { preferredMapping } from "./Settings";
 import {
     getMappingSet, isUnobfuscatedVersion, registerKnownVersions, resolveMapping,
-    type LoadedMappings, type MappingId,
+    type LoadedMappings, type MappingId, type MappingLoadContext,
 } from "./mappings/MappingSets";
 import { remapMinecraftJar } from "../workers/remap/client";
 
@@ -105,11 +105,40 @@ export const minecraftVersionIds = minecraftVersions.pipe(
 export interface MinecraftLoadProgress {
     version: string;
     mapping: MappingId;
-    stage: "downloading" | "remapping" | "opening";
+    stage: "downloading" | "waiting" | "remapping" | "opening";
     percent: number;
 }
 
-export const minecraftLoadProgress = new BehaviorSubject<MinecraftLoadProgress | undefined>(undefined);
+/** Every jar being loaded right now (downloads overlap, see MAX_CONCURRENT_LOADS). */
+export const minecraftLoadProgress = new BehaviorSubject<MinecraftLoadProgress[]>([]);
+
+function setLoadProgress(progress: MinecraftLoadProgress) {
+    const others = minecraftLoadProgress.value.filter(item => item.version !== progress.version || item.mapping !== progress.mapping);
+    minecraftLoadProgress.next([...others, progress]);
+}
+
+function clearLoadProgress(version: string, mapping: MappingId) {
+    minecraftLoadProgress.next(minecraftLoadProgress.value.filter(item => item.version !== version || item.mapping !== mapping));
+}
+
+/**
+ * Jars loaded at once. Downloads and mapping loads overlap; remapping uses every core, so it runs
+ * one jar at a time (see remapLock).
+ */
+const MAX_CONCURRENT_LOADS = 2;
+
+/** Runs tasks one after another, in the order they asked. */
+class SerialLock {
+    #tail: Promise<unknown> = Promise.resolve();
+
+    run<T>(task: () => Promise<T>): Promise<T> {
+        const result = this.#tail.then(task);
+        this.#tail = result.catch(() => undefined);
+        return result;
+    }
+}
+
+const remapLock = new SerialLock();
 export const queuedMinecraftJars = new BehaviorSubject<{ version: string; mapping: MappingId }[]>([]);
 
 interface MinecraftLoadRequest {
@@ -132,7 +161,7 @@ function removePendingLoad(request: MinecraftLoadRequest) {
 }
 
 minecraftLoadRequests.pipe(
-    concatMap(request => {
+    mergeMap(request => {
         removePendingLoad(request);
         if (request.subscriber.closed) {
             return EMPTY;
@@ -142,9 +171,9 @@ minecraftLoadRequests.pipe(
         return defer(() => downloadMinecraftJar(request.version, request.mapping)).pipe(
             tap(request.subscriber),
             catchError(() => EMPTY),
-            finalize(() => minecraftLoadProgress.next(undefined))
+            finalize(() => clearLoadProgress(request.version.id, request.mapping))
         );
-    })
+    }, MAX_CONCURRENT_LOADS)
 ).subscribe();
 
 function queueMinecraftJar(version: VersionListEntry, mapping: MappingId): Observable<MinecraftJar> {
@@ -387,8 +416,24 @@ export function minecraftJarName(versionId: string, mapping: MappingId): string 
     return minecraftJarSide === 'server' ? `${name}-server` : name;
 }
 
+/** A version's JSON never changes for a given sha1, so it is kept for good. */
 async function fetchVersionManifest(version: VersionListEntry): Promise<VersionManifest> {
-    return getJson<VersionManifest>(version.url);
+    if (!version.sha1) {
+        return getJson<VersionManifest>(version.url);
+    }
+    const cacheKey = `https://mcsrc.dev/cache/version-json/v1/${version.sha1}.json`;
+    const cache = await openJarCache();
+    const cached = await readCachedBlob(cache, cacheKey);
+    if (cached) {
+        try {
+            return JSON.parse(await cached.text()) as VersionManifest;
+        } catch (error) {
+            console.warn(`Dropping unreadable cache entry ${cacheKey}`, error);
+        }
+    }
+    const manifest = await getJson<VersionManifest>(version.url);
+    await writeCachedBlob(cache, cacheKey, new Blob([JSON.stringify(manifest)], { type: "application/json" }));
+    return manifest;
 }
 
 async function cachedFetch(url: string, onProgress?: (percent: number) => void): Promise<Blob> {
@@ -487,7 +532,7 @@ async function fetchServerJar(download: VersionDownload, onProgress: (percent: n
 }
 
 async function downloadMinecraftJar(version: VersionListEntry, mapping: MappingId): Promise<MinecraftJar> {
-    minecraftLoadProgress.next({ version: version.id, mapping, stage: "downloading", percent: 0 });
+    setLoadProgress({ version: version.id, mapping, stage: "downloading", percent: 0 });
     console.log(`Downloading Minecraft jar for version: ${version.id} (${mapping} mappings)`);
     const versionManifest = await fetchVersionManifest(version);
     const download = versionManifest.downloads[minecraftJarSide];
@@ -497,7 +542,7 @@ async function downloadMinecraftJar(version: VersionListEntry, mapping: MappingI
     }
 
     const { blob, remapped, mappingsIdentity } = await prepareMinecraftJarBlob(version, versionManifest, download, mapping);
-    minecraftLoadProgress.next({ version: version.id, mapping, stage: "opening", percent: 100 });
+    setLoadProgress({ version: version.id, mapping, stage: "opening", percent: 100 });
     const jar = await step("打开 JAR", () => openJar(minecraftJarName(version.id, mapping), blob));
     return {
         version: version.id,
@@ -513,12 +558,16 @@ async function downloadMinecraftJar(version: VersionListEntry, mapping: MappingI
     };
 }
 
-function loadMappings(version: VersionListEntry, versionManifest: VersionManifest, mapping: MappingId): Promise<LoadedMappings | null> {
-    return getMappingSet(mapping).load(version, {
+function mappingContext(versionManifest: VersionManifest): MappingLoadContext {
+    return {
         side: minecraftJarSide,
-        fetchBlob: url => cachedFetch(url),
+        fetchBlob: (url: string) => cachedFetch(url),
         mojangMappings: async () => versionManifest.downloads[`${minecraftJarSide}_mappings`],
-    });
+    };
+}
+
+function loadMappings(version: VersionListEntry, versionManifest: VersionManifest, mapping: MappingId): Promise<LoadedMappings | null> {
+    return getMappingSet(mapping).load(version, mappingContext(versionManifest));
 }
 
 async function fetchMinecraftJarBlob(download: VersionDownload, onProgress: (percent: number) => void): Promise<Blob> {
@@ -532,7 +581,7 @@ async function prepareMinecraftJarBlob(
     mapping: MappingId,
 ): Promise<{ blob: Blob, remapped: boolean; mappingsIdentity?: string }> {
     const onProgress = (percent: number) => {
-        minecraftLoadProgress.next({ version: version.id, mapping, stage: "downloading", percent });
+        setLoadProgress({ version: version.id, mapping, stage: "downloading", percent });
     };
 
     const downloadJar = () => step("下载 JAR", () => fetchMinecraftJarBlob(download, onProgress));
@@ -540,28 +589,54 @@ async function prepareMinecraftJarBlob(
         return { blob: await downloadJar(), remapped: false };
     }
 
-    // Mappings are needed first: their identity is part of the remapped jar cache key.
-    const mappingLabel = getMappingSet(mapping).label;
-    const mappings = await step(`加载 ${mappingLabel} 映射`, () => loadMappings(version, versionManifest, mapping));
-    if (!mappings) {
+    // The identity comes from availability lists and the version manifest, so a jar remapped before
+    // is found without downloading the mappings or the jar.
+    const mappingSet = getMappingSet(mapping);
+    const mappingLabel = mappingSet.label;
+    const identity = await step(`加载 ${mappingLabel} 映射`, () => mappingSet.identify(version, mappingContext(versionManifest)));
+    if (identity === null) {
         return { blob: await downloadJar(), remapped: false };
     }
 
-    const cacheKey = getRemappedJarCacheKey(version.id, download, mapping, mappings.identity);
     const cache = await openJarCache();
-    const cachedRemapped = await readCachedBlob(cache, cacheKey);
+    const cachedRemapped = await readCachedBlob(cache, getRemappedJarCacheKey(version.id, download, mapping, identity));
     if (cachedRemapped) {
-        return { blob: cachedRemapped, remapped: true, mappingsIdentity: mappings.identity };
+        return { blob: cachedRemapped, remapped: true, mappingsIdentity: identity };
     }
 
-    const rawBlob = await downloadJar();
+    // Mappings and jar download at the same time.
+    const mappingsPromise = step(`加载 ${mappingLabel} 映射`, () => loadMappings(version, versionManifest, mapping));
+    const jarPromise = downloadJar();
+    // Whichever fails first is reported; keep the other from surfacing as an unhandled rejection.
+    mappingsPromise.catch(() => undefined);
+    jarPromise.catch(() => undefined);
+    const [mappings, rawBlob] = await Promise.all([mappingsPromise, jarPromise]);
+    if (!mappings) {
+        return { blob: rawBlob, remapped: false };
+    }
+    if (mappings.identity !== identity) {
+        console.warn(`${mappingLabel} identity changed while loading: ${identity} -> ${mappings.identity}`);
+    }
 
-    minecraftLoadProgress.next({ version: version.id, mapping, stage: "remapping", percent: 0 });
-    const blob = await step("重映射", () => remapMinecraftJar(version.id, rawBlob, mappings, percent => {
-        minecraftLoadProgress.next({ version: version.id, mapping, stage: "remapping", percent });
-    }));
+    setLoadProgress({ version: version.id, mapping, stage: "waiting", percent: 0 });
+    const blob = await remapLock.run(() => {
+        setLoadProgress({ version: version.id, mapping, stage: "remapping", percent: 0 });
+        return step("重映射", () => remapMinecraftJar(version.id, rawBlob, mappings, percent => {
+            setLoadProgress({ version: version.id, mapping, stage: "remapping", percent });
+        }, {
+            reuseDecompressedClasses: reuseDecompressedClasses.value,
+            compress: compressRemappedJars.value,
+        }));
+    });
 
-    await writeCachedBlob(cache, cacheKey, blob);
+    await writeCachedBlob(cache, getRemappedJarCacheKey(version.id, download, mapping, mappings.identity), blob);
 
     return { blob, remapped: true, mappingsIdentity: mappings.identity };
 }
+
+/** Asks the browser not to evict the jar caches under storage pressure (Settings → 性能). */
+persistStorage.observable.pipe(filter(enabled => enabled)).subscribe(() => {
+    void navigator.storage?.persist?.().then(granted => {
+        if (!granted) console.warn("Persistent storage was not granted");
+    }).catch(error => console.warn("Failed to request persistent storage", error));
+});
