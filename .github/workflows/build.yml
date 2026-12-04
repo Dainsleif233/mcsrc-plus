@@ -10,17 +10,25 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
-      - uses: gradle/actions/wrapper-validation@v5
+      # Validates the Gradle wrapper and caches Gradle dependencies/build cache (written only from the default branch).
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          validate-wrappers: true
       # pnpm also installs the Node.js version pinned in package.json (devEngines.runtime)
       - uses: pnpm/action-setup@v4
         with:
           standalone: true
+      - id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
       - run: ./gradlew build
         working-directory: java
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
-      - run: pnpm run test
-      - run: pnpm run lint
       - uses: actions/upload-artifact@v4
         with:
           name: dist
@@ -30,15 +38,49 @@ jobs:
           name: java-libs
           path: java/build/libs/
 
+  # Unit tests and lint run beside build; both need the TeaVM output from the Gradle build.
+
+  check:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gradle/actions/setup-gradle@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          standalone: true
+      - id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+      - run: ./gradlew build
+        working-directory: java
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run test
+      - run: pnpm run lint
+
   e2e-tests:
     needs: build
     runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v4
       # pnpm also installs the Node.js version pinned in package.json (devEngines.runtime)
       - uses: pnpm/action-setup@v4
         with:
           standalone: true
+      - id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
       - uses: actions/download-artifact@v4
         with:
           name: dist
@@ -48,17 +90,27 @@ jobs:
           name: java-libs
           path: java/build/libs/
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm run test:e2e
+      - id: playwright
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-shell
+      # Tests run headless, so only the headless shell is needed. The runner image already has the
+      # libraries it needs; --with-deps (apt) added up to ~1 min on a slow mirror.
+      - if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --only-shell chromium
+      - run: pnpm exec playwright test --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
 
-  # After build and e2e pass, publishes dist/ to the orphan `pages` branch; ESA Pages is bound to that branch.
+  # After build, unit tests/lint and e2e pass, publishes dist/ to the orphan `pages` branch; ESA Pages is bound to that branch.
   deploy-pages:
-    needs: [build, e2e-tests]
+    needs: [build, check, e2e-tests]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     permissions:
