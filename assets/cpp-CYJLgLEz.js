@@ -1,0 +1,1 @@
+import{Ir as e,Lr as t}from"./monaco-44Jk5Gb8.js";export{e as conf,t as language};
