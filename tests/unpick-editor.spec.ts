@@ -96,6 +96,6 @@ test("creates nested Unpick folders and manages files from the tree", async ({ p
     await pane.getByRole("button", { name: "刷新文件" }).click();
     await tree.getByText("distance.unpick", { exact: true }).click({ button: "right" });
     await page.getByRole("menuitem", { name: "删除文件" }).click();
-    await page.getByRole("button", { name: "删除", exact: true }).click();
+    await page.getByRole("button", { name: /^删\s*除$/ }).click();
     await expect(tree.getByRole("treeitem")).toHaveText(["constants", "blocks", "values.unpick", "rendering", "root.unpick"]);
 });
