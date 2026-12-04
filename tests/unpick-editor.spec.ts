@@ -82,7 +82,7 @@ test("creates nested Unpick folders and manages files from the tree", async ({ p
     await folderName.press("Enter");
 
     await tree.getByText("blocks", { exact: true }).click({ button: "right" });
-    await page.getByRole("menu", { name: "constants/blocks", exact: true }).getByRole("menuitem", { name: "新建文件" }).click();
+    await page.getByRole("menu", { name: "constants/blocks", exact: true }).getByRole("menuitem", { name: /新建文件$/ }).click();
     const fileName = pane.getByRole("textbox", { name: "新建 Unpick 文件名称" });
     await fileName.fill("flags");
     await fileName.press("Enter");
