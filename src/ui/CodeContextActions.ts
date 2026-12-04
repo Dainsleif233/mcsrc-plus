@@ -256,6 +256,77 @@ export function createCopyQualifiedNameAction(
     };
 }
 
+export function createCopyUnpickTargetAction(
+    decompileResultRef: { current: DecompileResult | undefined; },
+    classListRef: { current: ClassFilePath[] | undefined; },
+    messageApi: { error: (msg: string) => void; success: (msg: string) => void; }
+) {
+    return {
+        id: 'copy_unpick_target',
+        label: '复制 Unpick 目标',
+        contextMenuGroupId: '9_cutcopypaste',
+        precondition: IS_DEFINITION_CONTEXT_KEY_NAME,
+        run: async function (editor: editor.ICodeEditor, ...args: any[]): Promise<void> {
+            const token = findTokenAtPosition(editor, decompileResultRef.current, classListRef.current);
+            if (!token) {
+                messageApi.error("未找到用于 Unpick 目标的符号。");
+                return;
+            }
+
+            switch (token.type) {
+                case "class":
+                    await setClipboard(`target_annotation ${dottedClassNameFromClassName(token.className)}`);
+                    break;
+                case "field":
+                    await setClipboard(`target_field ${dottedClassNameFromClassName(token.className)} ${token.name} ${token.descriptor}`);
+                    break;
+                case "method":
+                    await setClipboard(`target_method ${dottedClassNameFromClassName(token.className)} ${token.name} ${token.descriptor}`);
+                    break;
+                default:
+                    messageApi.error("该符号不是类、字段或方法。");
+                    return;
+            }
+
+            messageApi.success("已复制 Unpick 目标到剪贴板。");
+        }
+    };
+}
+
+export function createCopyUnpickScopeAction(
+    decompileResultRef: { current: DecompileResult | undefined; },
+    classListRef: { current: ClassFilePath[] | undefined; },
+    messageApi: { error: (msg: string) => void; success: (msg: string) => void; }
+) {
+    return {
+        id: 'copy_unpick_scope',
+        label: '复制 Unpick 作用域',
+        contextMenuGroupId: '9_cutcopypaste',
+        precondition: IS_DEFINITION_CONTEXT_KEY_NAME,
+        run: async function (editor: editor.ICodeEditor, ...args: any[]): Promise<void> {
+            const token = findTokenAtPosition(editor, decompileResultRef.current, classListRef.current);
+            if (!token) {
+                messageApi.error("未找到用于 Unpick 作用域的符号。");
+                return;
+            }
+
+            switch (token.type) {
+                case "class":
+                    await setClipboard(`@scope class ${dottedClassNameFromClassName(token.className)}`);
+                    break;
+                case "method":
+                    await setClipboard(`@scope method ${dottedClassNameFromClassName(token.className)} ${token.name} ${token.descriptor}`);
+                    break;
+                default:
+                    messageApi.error("该符号不是类或方法。");
+                    return;
+            }
+
+            messageApi.success("已复制 Unpick 作用域到剪贴板。");
+        }
+    };
+}
+
 export function createFindAllReferencesAction(
     decompileResultRef: { current: DecompileResult | undefined; },
     classListRef: { current: ClassFilePath[] | undefined; },

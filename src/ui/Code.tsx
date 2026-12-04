@@ -27,6 +27,8 @@ import {
     createViewInheritanceAction,
     createCopyPermalinkAction,
     createCopySymbolPermalinkAction,
+    createCopyUnpickTargetAction,
+    createCopyUnpickScopeAction,
     installSymbolContextKeys
 } from './CodeContextActions';
 import {
@@ -147,6 +149,14 @@ const Code = () => {
         const copyQualifiedName = monaco.editor.addEditorAction(
             createCopyQualifiedNameAction(decompileResultRef, classListRef, messageApi)
         );
+        
+        const copyUnpickTarget = monaco.editor.addEditorAction(
+            createCopyUnpickTargetAction(decompileResultRef, classListRef, messageApi)
+        );
+        
+        const copyUnpickScope = monaco.editor.addEditorAction(
+            createCopyUnpickScopeAction(decompileResultRef, classListRef, messageApi)
+        );
 
         const viewAllReferences = monaco.editor.addEditorAction(
             createFindAllReferencesAction(decompileResultRef, classListRef, messageApi, (value) => {
@@ -166,6 +176,8 @@ const Code = () => {
             bytecode.dispose();
             viewInheritance.dispose();
             viewAllReferences.dispose();
+            copyUnpickScope.dispose();
+            copyUnpickTarget.dispose();
             copyQualifiedName.dispose();
             copyMixin.dispose();
             copyAt.dispose();
@@ -223,8 +235,6 @@ const Code = () => {
 
             const editor = editorRef.current;
 
-            lineHighlightRef.current?.clear();
-
             const executeScroll = () => {
                 const nextJumpToken = getNextJumpToken(decompileResult);
                 const nextJumpLocation = nextJumpToken && getTokenLocation(decompileResult, nextJumpToken);
@@ -233,6 +243,16 @@ const Code = () => {
                     const { line, column, length } = nextJumpLocation;
                     editor.revealLinesInCenterIfOutsideViewport(line, line);
                     editor.setSelection(new Range(line, column, line, column + length));
+
+                    lineHighlightRef.current?.clear();
+                    lineHighlightRef.current = editor.createDecorationsCollection([{
+                        range: new Range(line, 1, line, 1),
+                        options: {
+                            isWholeLine: true,
+                            className: 'highlighted-line fade-highlight',
+                            glyphMarginClassName: 'highlighted-line-glyph fade-highlight'
+                        }
+                    }]);
                 }
             };
 

@@ -105,6 +105,40 @@ function getMenuItems(token: SearchResultToken): MenuProps["items"] {
                 }
             }
         },
+        {
+            key: "copy-unpick-target",
+            label: "复制 Unpick 目标",
+            onClick: () => {
+                switch (token.type) {
+                    case "class":
+                        void setClipboard(`target_annotation ${dottedClassNameFromClassName(token.className)} ${token.name} ${token.descriptor}`);
+                        break;
+                    case "field":
+                        void setClipboard(`target_field ${dottedClassNameFromClassName(token.className)} ${token.name} ${token.descriptor}`);
+                        break;
+                    case "method":
+                        void setClipboard(`target_method ${dottedClassNameFromClassName(token.className)} ${token.name} ${token.descriptor}`);
+                        break;
+                }
+            }
+        },
+        {
+            key: "copy-unpick-scope",
+            label: "复制 Unpick 作用域",
+            disabled: token.type == "field",
+            onClick: () => {
+                switch (token.type) {
+                    case "class":
+                        void setClipboard(`@scope class ${dottedClassNameFromClassName(token.className)}`);
+                        break;
+                    case "field":
+                        break;
+                    case "method":
+                        void setClipboard(`@scope method ${dottedClassNameFromClassName(token.className)} ${token.name} ${token.descriptor}`);
+                        break;
+                }
+            }
+        }
     ];
 }
 

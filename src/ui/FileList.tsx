@@ -207,6 +207,14 @@ const getMenuItems = (
             }
         },
         {
+            key: 'copy-package-unpick-scope',
+            label: renderLabel('复制包 Unpick 作用域', `@scope package ${packagePath.replaceAll("/", ".")}`),
+            onClick: () => {
+                void navigator.clipboard.writeText(`@scope package ${packagePath.replaceAll("/", ".")}`);
+                message.success('已复制包 Unpick 作用域');
+            }
+        },
+        {
             key: 'copy-link',
             label: renderLabel('复制链接', link),
             onClick: () => {

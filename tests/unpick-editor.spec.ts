@@ -1,8 +1,7 @@
-import { test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { setupTest, waitForDecompiledContent } from "./test-utils";
 
-test("updates the open Java source after editing an Unpick file", async ({ page, browserName }) => {
-    test.skip(browserName !== "chromium", "The Annotater directory picker is a Chromium feature");
+async function openUnpickProject(page: Page) {
     await setupTest(page);
     await page.goto("/");
 
@@ -25,7 +24,9 @@ test("updates the open Java source after editing an Unpick file", async ({ page,
             runtimeLibraries: "libs",
             unpickDefinitions: "unpick",
         }));
-        await writeFile(definitions, "distance.unpick", "invalid\n");
+        const rendering = await definitions.getDirectoryHandle("rendering", { create: true });
+        await writeFile(rendering, "distance.unpick", "invalid\n");
+        await writeFile(definitions, "root.unpick", "unpick v4\n");
         const runtimeJar = await fetch("/test-data/dummy2.jar");
         await writeFile(libraries, "runtime.jar", await runtimeJar.blob());
 
@@ -40,7 +41,12 @@ test("updates the open Java source after editing an Unpick file", async ({ page,
     await waitForDecompiledContent(page, "return 12;");
 
     await page.getByRole("button", { name: "Unpick 编辑器" }).click();
-    const pane = page.getByRole("region", { name: "Unpick 定义" });
+    return page.getByRole("region", { name: "Unpick 定义" });
+}
+
+test("updates the open Java source after editing a nested Unpick file", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "The Annotater directory picker is a Chromium feature");
+    const pane = await openUnpickProject(page);
     await pane.locator(".view-lines").click();
     await page.keyboard.press("Control+a");
     await page.keyboard.insertText([
@@ -56,4 +62,40 @@ test("updates the open Java source after editing an Unpick file", async ({ page,
     await page.keyboard.insertText("\n    return distance");
 
     await waitForDecompiledContent(page, "return 6 + 6;");
+});
+
+test("creates nested Unpick folders and manages files from the tree", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "The Annotater directory picker is a Chromium feature");
+    const pane = await openUnpickProject(page);
+    const tree = pane.getByRole("tree", { name: "Unpick 文件" });
+    await pane.getByRole("button", { name: "选择顶层目录" }).click();
+
+    await pane.getByRole("button", { name: "新建文件夹" }).click();
+    const folderName = pane.getByRole("textbox", { name: "新建 Unpick 文件夹名称" });
+    await folderName.fill("constants");
+    await folderName.press("Enter");
+
+    await tree.getByText("root.unpick", { exact: true }).click();
+    await tree.getByText("constants", { exact: true }).click({ button: "right" });
+    await page.getByRole("menu", { name: "constants", exact: true }).getByRole("menuitem", { name: "新建文件夹" }).click();
+    await folderName.fill("blocks");
+    await folderName.press("Enter");
+
+    await tree.getByText("blocks", { exact: true }).click({ button: "right" });
+    await page.getByRole("menu", { name: "constants/blocks", exact: true }).getByRole("menuitem", { name: "新建文件" }).click();
+    const fileName = pane.getByRole("textbox", { name: "新建 Unpick 文件名称" });
+    await fileName.fill("flags");
+    await fileName.press("Enter");
+
+    await tree.getByText("flags.unpick", { exact: true }).click({ button: "right" });
+    await page.getByRole("menuitem", { name: "重命名文件" }).click();
+    const rename = pane.getByRole("textbox", { name: "重命名 Unpick 文件名称" });
+    await rename.fill("values");
+    await rename.press("Enter");
+
+    await pane.getByRole("button", { name: "刷新文件" }).click();
+    await tree.getByText("distance.unpick", { exact: true }).click({ button: "right" });
+    await page.getByRole("menuitem", { name: "删除文件" }).click();
+    await page.getByRole("button", { name: "删除", exact: true }).click();
+    await expect(tree.getByRole("treeitem")).toHaveText(["constants", "blocks", "values.unpick", "rendering", "root.unpick"]);
 });
