@@ -74,7 +74,7 @@ export const parsePathToState = (path: string): State | null => {
         const symbolPath = path.slice(0, symbolMatch.index).match(/^2\/((?:\d|[abc]\d|rd-|inf-)[^/]*)\/(.+)$/);
         if (!symbolPath) return null;
         const { minecraftVersion, mapping } = parsePathToState(`2/${symbolPath[1]}`)!;
-        const className = symbolPath[2];
+        const className = decodeURIComponent(symbolPath[2]);
         const name = decodeURIComponent(symbolMatch[1]);
         let symbol: SymbolLink;
         if (symbolMatch[2] !== undefined) {
