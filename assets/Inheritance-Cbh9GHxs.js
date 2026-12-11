@@ -1,0 +1,1 @@
+import"./monaco-44Jk5Gb8.js";import{o as e}from"./Inheritance-C1eZWU86.js";export{e as selectedInheritanceClassName};
