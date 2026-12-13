@@ -3,6 +3,7 @@ import {
     BehaviorSubject, debounceTime, defer, distinctUntilChanged, filter, firstValueFrom,
     from, Observable, of, shareReplay, startWith, switchMap
 } from "rxjs";
+import { shareJar } from "../../utils/SharedJar";
 import { isDecompiling } from "../../logic/Decompiler";
 import { minecraftJar, type MinecraftJar } from "../../logic/MinecraftApi";
 import type { ClassDataString, JarIndexer, MemberData, ReferenceKey } from "./types";
@@ -111,6 +112,9 @@ export class JarIndex {
             this.progress.next(0);
             console.log(`Indexing minecraft jar using ${workers.length} workers`);
 
+            const source = await shareJar(this.minecraftJar.blob);
+            if (this.destroyed) throw new DOMException("JAR indexing cancelled", "AbortError");
+
             const jar = this.minecraftJar.jar;
             const classNames = Object.keys(jar.entries)
                 .filter(isClassFilePath);
@@ -119,7 +123,7 @@ export class JarIndex {
             let completed = 0;
 
             const promises = workers.map(async worker => {
-                await worker.c.setJar(this.minecraftJar.version, this.minecraftJar.blob);
+                await worker.c.setJar(source);
                 while (true) {
                     await firstValueFrom(decompilerIdle);
                     if (this._workers !== workers) {
@@ -140,7 +144,7 @@ export class JarIndex {
             });
 
             const indexedCounts = await Promise.all(promises);
-            await Promise.all(this.workers.map(worker => worker.c.setJar("", null)));
+            await Promise.all(this.workers.map(worker => worker.c.setJar(null)));
             const totalIndexed = indexedCounts.reduce((sum, count) => sum + count, 0);
 
             const endTime = performance.now();

@@ -135,7 +135,7 @@ const SideBar = () => {
             )}
             <iframe name={SEARCH_HISTORY_TARGET} title="搜索历史" hidden />
             <Divider size="small" />
-            <div style={{ flex: 1, overflowY: "auto" }}>
+            <div style={{ flexGrow: 1, overflowY: "auto" }}>
                 {currentReferenceQuery
                     ? <ReferenceResults key={currentReferenceQuery} query={currentReferenceQuery} />
                     : <FileListOrSearchResults />}

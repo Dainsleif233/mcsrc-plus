@@ -205,13 +205,17 @@ public final class ClassFileRemapper {
 
         @Override
         public String mapMethodName(String owner, String name, String descriptor) {
+            if (name.equals("<init>") || name.equals("<clinit>")) {
+                return name;
+            }
+
             MappingTree.MethodMapping mapping = mappings.getMethod(owner, name, descriptor, fromNamespace);
 
             if (mapping != null) {
                 return mapping.getName(toNamespace);
             }
 
-            if (hasMember(owner, name, descriptor, true)) {
+            if (!index.classes().containsKey(owner) || hasMember(owner, name, descriptor, true)) {
                 return name;
             }
 
@@ -227,7 +231,7 @@ public final class ClassFileRemapper {
                 return mapping.getName(toNamespace);
             }
 
-            if (hasMember(owner, name, descriptor, false)) {
+            if (!index.classes().containsKey(owner) || hasMember(owner, name, descriptor, false)) {
                 return name;
             }
 
