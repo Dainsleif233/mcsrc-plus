@@ -2,3 +2,10 @@
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@run-slicer/vf'
+  # pnpm 12.28+ carries a security fix (RUSTSEC-2026-0650); allow this pinned release before it is 7 days old.
+  - pnpm@12.29.0
+  - '@pnpm/exe.*@12.29.0'
+
+overrides:
+  # monaco-editor pins a dompurify release with known advisories.
+  monaco-editor>dompurify: ^3.5.1

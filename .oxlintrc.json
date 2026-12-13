@@ -5,5 +5,10 @@
   ],
   "rules": {
     "eslint/no-unused-vars": "allow",
+    // React Compiler lints added in oxlint 1.9x; the existing code predates them.
+    "react/set-state-in-effect": "allow",
+    "react/immutability": "allow",
+    "react/refs": "allow",
+    "react/purity": "allow",
   }
 }
