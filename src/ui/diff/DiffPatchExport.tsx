@@ -1,7 +1,7 @@
 import { ExportOutlined } from "@ant-design/icons";
 import { Alert, Button, Checkbox, Empty, Flex, Input, Modal, Progress, Tag, Tooltip, Typography, message } from "antd";
 import { useMemo, useRef, useState } from "react";
-import { getDiffChanges, type ChangeInfo } from "../../logic/Diff";
+import { diffChanges, type ChangeInfo } from "../../logic/Diff";
 import { exportDiffPatch, type PatchExportProgress } from "../../logic/PatchExport";
 import { openTabs } from "../../logic/State";
 import { useObservable } from "../../utils/UseObservable";
@@ -23,7 +23,6 @@ function downloadText(text: string, fileName: string) {
 }
 
 export const DiffPatchExportButton = () => {
-    const diffChanges = useMemo(() => getDiffChanges(), []);
     const changes = useObservable(diffChanges);
     const [open, setOpen] = useState(false);
 

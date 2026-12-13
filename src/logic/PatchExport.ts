@@ -1,11 +1,10 @@
 import { firstValueFrom } from "rxjs";
 import { decompileClass, getDecompilerOptions } from "./Decompiler";
-import { getLeftDiff, getRightDiff, type ChangeState } from "./Diff";
-import type { MinecraftJar } from "./MinecraftApi";
+import { leftJar, type ChangeState } from "./Diff";
+import { minecraftJar, type MinecraftJar } from "./MinecraftApi";
 import { displayLambdas } from "./Settings";
 import { buildPatch, sourcePathOf, type PatchFile } from "./Patch";
 import { classNameFromClassFilePath, type ClassFilePath } from "../utils/Names";
-import * as worker from "../workers/decompile/client";
 
 export interface PatchExportProgress {
     done: number;
@@ -28,13 +27,13 @@ export async function exportDiffPatch(
     signal: AbortSignal,
 ): Promise<PatchExportResult> {
     const [left, right] = await Promise.all([
-        firstValueFrom(getLeftDiff().jar),
-        firstValueFrom(getRightDiff().jar),
+        firstValueFrom(leftJar),
+        firstValueFrom(minecraftJar),
     ]);
-    await worker.setOptions(getDecompilerOptions(displayLambdas.value));
+    const options = getDecompilerOptions(displayLambdas.value);
 
     const decompile = async (jar: MinecraftJar, file: ClassFilePath) =>
-        (await decompileClass(classNameFromClassFilePath(file), jar.jar)).source;
+        (await decompileClass(classNameFromClassFilePath(file), jar.jar, { options })).source;
 
     const patchFiles: PatchFile[] = [];
     onProgress({ done: 0, total: files.length });

@@ -290,7 +290,9 @@ function loadMinecraftJar(version: VersionListEntry, mapping: MappingId): Observ
 
 export const REMAPPED_JAR_CACHE_VERSION = 8;
 
-export const minecraftJar = minecraftJarPipeline(selectedMinecraftVersion, selectedMapping);
+export const minecraftJar = minecraftJarPipeline(selectedMinecraftVersion, selectedMapping).pipe(
+    shareReplay({ bufferSize: 1, refCount: false })
+);
 
 /**
  * Resolves the mapping request for a version (see resolveMapping) and writes the effective mapping
@@ -337,7 +339,6 @@ export function minecraftJarPipeline(
     return resolvedMappingPipeline(version$, mapping$).pipe(
         tap(({ version, mapping }) => console.log(`Opening Minecraft jar ${version.id} (${mapping} mappings)`)),
         switchMap(({ version, mapping }) => loadMinecraftJar(version, mapping)),
-        shareReplay({ bufferSize: 1, refCount: false })
     );
 }
 
@@ -513,6 +514,7 @@ async function fetchServerJar(download: VersionDownload, onProgress: (percent: n
         return cached;
     }
 
+    onProgress(0);
     let blob: Blob | undefined;
     try {
         const bundle = await read(new HttpStreamReader(download.url, onProgress));

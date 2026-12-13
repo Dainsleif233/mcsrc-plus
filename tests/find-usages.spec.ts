@@ -6,6 +6,16 @@ test.describe('Find All References', () => {
         await setupTest(page);
     });
 
+    test('restores the search text after viewing references', async ({ page }) => {
+        await page.goto('/');
+        const search = page.getByRole('searchbox', { name: "搜索类" });
+        await search.fill('NavigationChild');
+        await page.getByText('net/minecraft/NavigationChild', { exact: true }).click({ button: 'right' });
+        await page.getByRole('menuitem', { name: '查找所有引用' }).click();
+        await page.getByRole('button', { name: /返\s*回/ }).click();
+        await expect(search).toHaveValue('NavigationChild');
+    });
+
     test('uses the file tree class icon and leaves member rows unadorned', async ({ page }) => {
         await page.goto('/');
         await page.getByText('ChatFormatting', { exact: true }).click();
@@ -53,6 +63,8 @@ test.describe('Find All References', () => {
 
         await page.reload();
         await waitForDecompiledContent(page, 'class NavigationUsages');
+        // Folding the imports moves the method under the pointer.
+        await expect(page.locator('.view-lines .inline-folded').first()).toBeVisible();
         await page.locator('.method-token-decoration-pointer').filter({ hasText: 'value' }).first().click({ button: 'right' });
         await page.getByRole('menuitem', { name: '查找所有引用', exact: true }).hover();
         await page.keyboard.press('Enter');

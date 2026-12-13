@@ -101,6 +101,7 @@ const SideBar = () => {
                         <Input
                             ref={searchRef}
                             type="search"
+                            defaultValue={searchQuery.value}
                             name={`mcsrc-search-${currentSearchType}`}
                             autoComplete="on"
                             placeholder={`搜索${searchTypeLabels[currentSearchType] ?? currentSearchType}`}
@@ -134,7 +135,7 @@ const SideBar = () => {
             )}
             <iframe name={SEARCH_HISTORY_TARGET} title="搜索历史" hidden />
             <Divider size="small" />
-            <div style={{ flexGrow: 1, overflowY: "auto" }}>
+            <div style={{ flex: 1, overflowY: "auto" }}>
                 {currentReferenceQuery
                     ? <ReferenceResults key={currentReferenceQuery} query={currentReferenceQuery} />
                     : <FileListOrSearchResults />}

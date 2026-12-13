@@ -9,7 +9,7 @@ import {
 } from "@ant-design/icons";
 import { Button, Tooltip } from "antd";
 import { type CSSProperties, useMemo } from "react";
-import { getDiffChanges } from "../../logic/Diff";
+import { diffChanges } from "../../logic/Diff";
 import { isDecompiling } from "../../logic/Decompiler";
 import {bytecode, sortDiff, unifiedDiff} from "../../logic/Settings";
 import { selectedFile } from "../../logic/State";
@@ -23,7 +23,6 @@ import {
 } from "./DiffNavigation";
 
 export const DiffNavigationButtons = () => {
-    const diffChanges = useMemo(() => getDiffChanges(), []);
     const currentFile = useObservable(selectedFile);
     const loading = useObservable(isDecompiling);
     const changes = useObservable(diffChanges);
@@ -69,7 +68,6 @@ export const DiffNavigationButtons = () => {
 };
 
 export const DiffViewModeButtons = () => {
-    const diffChanges = useMemo(() => getDiffChanges(), []);
     const isUnifiedDiff = useObservable(unifiedDiff.observable);
     const isBytecode = useObservable(bytecode.observable);
     const currentFile = useObservable(selectedFile);
