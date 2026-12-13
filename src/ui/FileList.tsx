@@ -286,6 +286,9 @@ const FileList = () => {
     return (
         <>
             <Tree.DirectoryTree
+                // treeData arrives after the first render; with the default (true) the tree drops expanded keys
+                // that are not in the tree yet and never restores them (antd 6.7+).
+                defaultExpandParent={false}
                 showLine
                 motion={0}
                 switcherIcon={({ expanded }) => (
