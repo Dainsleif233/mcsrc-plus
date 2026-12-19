@@ -1,0 +1,9 @@
+{
+  "name": "mcsrc-plus",
+  "installCommand": "",
+  "buildCommand": "",
+  "assets": {
+    "directory": "./",
+    "notFoundStrategy": "singlePageApplication"
+  }
+}
