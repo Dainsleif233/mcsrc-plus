@@ -121,3 +121,39 @@ test("creates nested Unpick folders and manages files from the tree", async ({ p
     await page.getByRole("button", { name: /^删\s*除$/ }).click();
     await expect(tree.getByRole("treeitem")).toHaveText(["constants", "blocks", "values.unpick", "rendering", "root.unpick"]);
 });
+
+test("filters Unpick paths and restores collapsed folders", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "The Annotater directory picker is a Chromium feature");
+    const pane = await openUnpickProject(page);
+    const tree = pane.getByRole("tree", { name: "Unpick 文件" });
+    const search = pane.getByRole("searchbox", { name: "搜索 Unpick 文件" });
+    const items = tree.getByRole("treeitem");
+
+    await tree.getByText("rendering").dblclick();
+    await search.fill("ING/DIST");
+    await expect(items).toHaveText(["rendering", "distance.unpick"]);
+
+    await search.clear();
+    await expect(items).toHaveText(["rendering", "root.unpick"]);
+});
+
+test("moves an Unpick file into a folder and back to the top level", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "The Annotater directory picker is a Chromium feature");
+    const pane = await openUnpickProject(page);
+    const file = pane.getByRole("tree").getByText("root.unpick");
+    const dialog = page.getByRole("dialog", { name: "移动 root.unpick" });
+
+    async function moveTo(destination: string) {
+        await file.click({ button: "right" });
+        await page.getByRole("menuitem", { name: /移动文件/ }).click();
+        await dialog.getByText(destination, { exact: true }).click();
+        await dialog.getByRole("button", { name: /^移\s*动$/ }).click();
+        await pane.getByRole("button", { name: "刷新文件" }).click();
+    }
+
+    await moveTo("rendering");
+    await expect(file).toHaveAttribute("title", "rendering/root.unpick");
+
+    await moveTo("顶层目录");
+    await expect(file).toHaveAttribute("title", "root.unpick");
+});
