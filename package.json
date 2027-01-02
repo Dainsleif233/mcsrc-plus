@@ -30,12 +30,12 @@
     "diff": "^10.0.1",
     "dompurify": "^3.5.2",
     "marked": "^18.4.4",
-    "monaco-editor": "^0.56.0",
+    "monaco-editor": "^0.58.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "rxjs": "^7.8.2",
     "vf-1.11.2": "npm:@run-slicer/vf@^0.5.0-1.11.2",
-    "vf-1.12.0": "npm:@run-slicer/vf@^0.6.4-1.12.0"
+    "vf-1.12.0": "npm:@run-slicer/vf@^0.7.0-1.12.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
